@@ -1,3 +1,64 @@
+:root {
+  --gold: var(--gold-ink, #8b6116);
+  --line: var(--rule, #cfd9e0);
+  --line-soft: var(--rule-soft, #e6ecf0);
+  --secondary: var(--ink-secondary, #314858);
+}
+
+.topline {
+  height: 3px;
+  background: var(--gold-line, #c49438);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 3px;
+  font: 700 15px 'Tajawal', 'Tajawal-Local', sans-serif;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--focus-ring, #8b6116);
+  outline-offset: 2px;
+}
+
+.btn-primary {
+  background: var(--navy, #073b63);
+  color: #ffffff;
+  border-color: var(--navy, #073b63);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--deep, #04243e);
+}
+
+.btn-primary:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.btn-light {
+  background: #ffffff;
+  color: var(--navy, #073b63);
+  border-color: var(--line, #cfd9e0);
+}
+
+.btn-light:hover {
+  border-color: var(--gold-line, #c49438);
+  color: var(--deep, #04243e);
+}
+
 .auth-shell {
   min-height: 100vh;
   display: flex;
@@ -29,13 +90,24 @@
   display: block;
 }
 
+@keyframes portalCardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .auth-header-tag {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--navy);
   background: #eef4f7;
   border: 1px solid #cddbe3;
-  padding: 5px 11px;
+  padding: 6px 13px;
   border-radius: 2px;
 }
 
@@ -48,65 +120,72 @@
 }
 
 .auth-card {
-  width: min(460px, 100%);
+  width: min(490px, 100%);
   background: #ffffff;
   border: 1px solid var(--line);
   border-top: 3px solid var(--navy);
-  padding: 28px 26px 24px;
+  padding: 32px 30px 28px;
   box-shadow: 0 10px 30px rgba(5, 43, 73, 0.06);
+  animation: portalCardEnter 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .auth-overline {
-  margin: 0 0 6px;
-  font-size: 11px;
+  margin: 0 0 8px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--gold);
 }
 
 .auth-card h1 {
-  margin: 0 0 6px;
-  font-size: 22px;
+  margin: 0 0 8px;
+  font-size: 26px;
   color: var(--deep);
 }
 
 .auth-sub {
-  margin: 0 0 22px;
-  font-size: 13px;
+  margin: 0 0 24px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--secondary);
-  line-height: 1.65;
+  line-height: 1.7;
 }
 
 .auth-form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .auth-field {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 
 .auth-field label {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--deep);
 }
 
 .auth-field input {
-  height: 42px;
+  height: 46px;
   border: 1.5px solid #adc2cf;
   border-radius: 3px;
-  padding: 0 12px;
-  font: 600 13px 'Tajawal', 'Tajawal-Local', Arial, sans-serif;
+  padding: 0 14px;
+  font: 600 15px 'Tajawal', 'Tajawal-Local', Arial, sans-serif;
   color: var(--ink);
-  outline: none;
+  background: #ffffff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .auth-field input:focus {
   border-color: var(--navy);
+}
+
+.auth-field input:focus-visible {
+  outline: 2px solid var(--focus-ring, #8b6116);
+  outline-offset: 2px;
 }
 
 .auth-field input.mono {
@@ -127,29 +206,29 @@
 }
 
 .auth-error {
-  padding: 10px 12px;
+  padding: 12px 14px;
   background: #fdf2f2;
   border: 1px solid #ebc9c9;
   color: #9c2b2b;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   border-radius: 2px;
 }
 
 .auth-info {
-  padding: 10px 12px;
+  padding: 12px 14px;
   background: #f2f7fa;
   border: 1px solid #c8dbe5;
   color: var(--deep);
-  font-size: 12px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.65;
   border-radius: 2px;
 }
 
 .auth-submit {
-  height: 44px;
+  height: 48px;
   width: 100%;
-  margin-top: 4px;
+  margin-top: 6px;
 }
 
 .auth-security-list {
@@ -185,7 +264,7 @@
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 @media (max-width: 600px) {

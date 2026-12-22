@@ -8,13 +8,14 @@ const mode = (process.env.APP_MODE || 'both').trim().toLowerCase();
 fs.rmSync(distDir, { recursive: true, force: true });
 fs.mkdirSync(distDir, { recursive: true });
 
-// Always copy static brand and book cover assets
-fs.cpSync(path.join(root, 'public'), distDir, { recursive: true });
-
-// In admin-only Vercel project, omit index.html & public catalog JS so `/` routes cleanly to /api/portal
+// Strictly isolate static assets: admin deployment omits public files & index/src completely
 if (mode !== 'admin') {
+  fs.cpSync(path.join(root, 'public'), distDir, { recursive: true });
   fs.copyFileSync(path.join(root, 'index.html'), path.join(distDir, 'index.html'));
   fs.cpSync(path.join(root, 'src'), path.join(distDir, 'src'), { recursive: true });
+} else {
+  // Minimal non-discoverable marker so Vercel static outputDirectory exists while exposing zero files
+  fs.writeFileSync(path.join(distDir, '.gitkeep'), '', 'utf8');
 }
 
 console.log(`Built dist/ for APP_MODE=${mode}`);

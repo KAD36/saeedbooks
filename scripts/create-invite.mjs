@@ -19,7 +19,8 @@ function loadEnvLocalIfMissing() {
 loadEnvLocalIfMissing();
 
 const args = process.argv.slice(2);
-const baseUrl = (args.find((a) => a.startsWith('--url='))?.split('=')[1] || 'http://localhost:3001/fc-portal').replace(/\/+$/, '');
+const defaultGate = process.env.GATE_ENTRY_SLUG ? `/e/${process.env.GATE_ENTRY_SLUG}` : '/fc-portal';
+const baseUrl = (args.find((a) => a.startsWith('--url='))?.split('=')[1] || `http://localhost:3001${defaultGate}`).replace(/\/+$/, '');
 const label = args.find((a) => a.startsWith('--label='))?.split('=')[1] || 'مسؤول جامعة السعيد';
 const ttlMinutes = Number(args.find((a) => a.startsWith('--minutes='))?.split('=')[1] || 120);
 const pin = args.find((a) => a.startsWith('--pin='))?.split('=')[1] || '';
@@ -41,4 +42,4 @@ console.log('\n=== رابط دخول مؤقت مقيد بجهاز واحد (لل
 console.log(`المستلم: ${label}`);
 console.log(`يتطلب رمز PIN: ${requiresPin ? 'نعم' : 'لا'}`);
 console.log(`صالح حتى: ${expiresAt}`);
-console.log(`\n${baseUrl}?invite=${encodeURIComponent(token)}\n`);
+console.log(`\n${baseUrl}#invite=${encodeURIComponent(token)}\n`);

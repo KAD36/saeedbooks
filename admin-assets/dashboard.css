@@ -3,9 +3,53 @@
    Deep Navy (#052b49), Academic Navy (#073b63), Sky Band (#eaf2f6), Gold (#b68a36),
    Warm Paper (#f7f9fa), Crisp White (#ffffff), and Hairline Borders (#d9e2e7). */
 
+:root {
+  --gold: var(--gold-ink, #8b6116);
+  --line: var(--rule, #cfd9e0);
+  --line-soft: var(--rule-soft, #e6ecf0);
+  --secondary: var(--ink-secondary, #314858);
+}
+
+.topline {
+  height: 3px;
+  background: var(--gold-line, #c49438);
+}
+
+.utility {
+  background: var(--deep, #04243e);
+  color: #d6e4ee;
+  font-size: 14px;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+}
+
+@keyframes dashViewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dashModalEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
 body.is-dashboard {
   background: #f7f9fa;
   color: var(--ink);
+  font-size: 15px;
   scrollbar-color: #9eb3bf #eef3f6;
   scrollbar-width: thin;
 }
@@ -45,8 +89,8 @@ body.is-dashboard {
 
 .dash-menu-toggle {
   display: none;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--line);
   background: #ffffff;
   color: var(--deep);
@@ -136,7 +180,7 @@ body.is-dashboard {
   outline: 0;
   background: transparent;
   width: 100%;
-  font: 500 13px 'Tajawal', 'Tajawal-Local', Arial, sans-serif;
+  font: 500 15px 'Tajawal', 'Tajawal-Local', Arial, sans-serif;
   color: var(--ink);
 }
 
@@ -145,14 +189,18 @@ body.is-dashboard {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 38px;
-  padding: 0 15px;
+  height: 40px;
+  padding: 0 16px;
   border-radius: 3px;
-  font: 700 12px 'Tajawal', 'Tajawal-Local', Arial, sans-serif;
+  font: 700 14px 'Tajawal', 'Tajawal-Local', Arial, sans-serif;
   cursor: pointer;
   border: 1px solid transparent;
   white-space: nowrap;
-  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dash-btn:hover {
+  transform: translateY(-1px);
 }
 
 .dash-btn-primary {
@@ -233,17 +281,17 @@ body.is-dashboard {
 }
 
 .dash-nav-group-label {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   color: #8ca8b8;
   padding: 0 10px 8px;
-  letter-spacing: 0.3px;
+  letter-spacing: 0.2px;
 }
 
 .dash-nav {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 
 .dash-nav-btn {
@@ -252,21 +300,22 @@ body.is-dashboard {
   justify-content: space-between;
   gap: 10px;
   width: 100%;
-  padding: 10px 12px;
+  padding: 11px 12px;
   border: 0;
   border-inline-start: 3px solid transparent;
   background: transparent;
   color: #c9dbe5;
-  font: 600 13px 'Tajawal', Arial, sans-serif;
+  font: 600 15px 'Tajawal', 'Tajawal-Local', Arial, sans-serif;
   text-align: right;
   border-radius: 2px;
   cursor: pointer;
-  transition: background-color 0.15s, color 0.15s;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, padding-inline-start 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dash-nav-btn:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.08);
   color: #ffffff;
+  padding-inline-start: 16px;
 }
 
 .dash-nav-btn.active {
@@ -510,7 +559,7 @@ body.is-dashboard {
 
 .dash-page-head h1 {
   margin: 0;
-  font-size: clamp(22px, 2.4vw, 28px);
+  font-size: clamp(26px, 2.6vw, 32px);
   font-weight: 800;
   color: var(--deep);
   line-height: 1.25;
@@ -518,8 +567,8 @@ body.is-dashboard {
 }
 
 .dash-page-subtitle {
-  margin: 4px 0 0;
-  font-size: 13px;
+  margin: 6px 0 0;
+  font-size: 15px;
   font-weight: 500;
   color: var(--secondary);
 }
@@ -527,19 +576,23 @@ body.is-dashboard {
 .dash-head-meta {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
 .dash-timestamp {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--secondary);
 }
 
 .dash-main {
-  padding: 22px 28px 44px;
+  padding: 24px 28px 48px;
   min-width: 0;
+}
+
+.dash-main > * {
+  animation: dashViewEnter 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Unified Institutional Summary Strip (Cohesive Ledger Bar, Not Floating AI Boxes) */
@@ -562,14 +615,14 @@ body.is-dashboard {
 }
 
 .dash-summary-label {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--secondary);
   margin-bottom: 6px;
 }
 
 .dash-summary-value {
-  font-size: 27px;
+  font-size: 30px;
   font-weight: 800;
   color: var(--deep);
   line-height: 1.15;
@@ -577,8 +630,8 @@ body.is-dashboard {
 }
 
 .dash-summary-sub {
-  margin-top: 5px;
-  font-size: 11px;
+  margin-top: 6px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -842,16 +895,18 @@ body.is-dashboard {
   border: 1px solid #c6d4dc;
   background: #ffffff;
   color: var(--ink);
-  font: 12px 'Tajawal', Arial, sans-serif;
-  border-radius: 2px;
-  padding: 7px 10px;
+  font: 14px 'Tajawal', 'Tajawal-Local', Arial, sans-serif;
+  border-radius: 3px;
+  padding: 8px 12px;
   outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .dash-input:focus,
 .dash-select:focus,
 .dash-textarea:focus {
   border-color: var(--navy);
+  box-shadow: 0 0 0 3px rgba(7, 59, 99, 0.12);
 }
 
 .dash-input:user-invalid,
@@ -871,10 +926,11 @@ body.is-dashboard {
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
-  padding: 5px 0;
-  font: 600 12px 'Tajawal', Arial, sans-serif;
-  color: #60747f;
+  padding: 6px 0;
+  font: 600 14px 'Tajawal', 'Tajawal-Local', Arial, sans-serif;
+  color: #4f6470;
   cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease;
 }
 
 .dash-seg-tab:hover {
@@ -897,29 +953,33 @@ body.is-dashboard {
   width: 100%;
   border-collapse: collapse;
   text-align: right;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .dash-table th {
   background: #f3f7fa;
   color: var(--deep);
   font-weight: 800;
-  font-size: 12px;
-  padding: 11px 14px;
+  font-size: 13px;
+  padding: 13px 14px;
   border-bottom: 2px solid var(--line);
   white-space: nowrap;
 }
 
 .dash-table td {
-  padding: 12px 14px;
+  padding: 13px 14px;
   border-bottom: 1px solid var(--line-soft);
   color: var(--ink);
   font-weight: 500;
   vertical-align: middle;
 }
 
+.dash-table tbody tr {
+  transition: background-color 0.18s ease;
+}
+
 .dash-table tbody tr:hover {
-  background: #fafcfd;
+  background: #f5f9fc;
 }
 
 .dash-table tbody tr:last-child td {
@@ -949,27 +1009,28 @@ body.is-dashboard {
 }
 
 .dash-book-cell-title {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 800;
   color: var(--deep);
   margin: 2px 0;
 }
 
 .dash-book-cell-sub {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--secondary);
 }
 
 .dash-status-select {
-  height: 30px;
-  padding: 0 8px;
+  height: 34px;
+  padding: 0 10px;
   border-radius: 2px;
-  font: 600 11px 'Tajawal', Arial, sans-serif;
+  font: 600 13px 'Tajawal', 'Tajawal-Local', Arial, sans-serif;
   border: 1px solid #d0dce2;
   background: #f8fafb;
   color: var(--deep);
   cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 
 .dash-status-select.published {
@@ -1001,9 +1062,10 @@ body.is-dashboard {
   border: 0;
   background: none;
   padding: 0;
-  font: 600 12px 'Tajawal', Arial, sans-serif;
+  font: 600 14px 'Tajawal', 'Tajawal-Local', Arial, sans-serif;
   color: var(--navy);
   cursor: pointer;
+  transition: color 0.18s ease;
 }
 
 .dash-text-link:hover {
@@ -1144,9 +1206,13 @@ body.is-dashboard {
   gap: 12px;
 }
 
+.dash-dialog[open] {
+  animation: dashModalEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .dash-dialog-head h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: 18px;
   color: var(--deep);
 }
 
@@ -1184,13 +1250,13 @@ body.is-dashboard {
 }
 
 .dash-field label {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--deep);
 }
 
 .dash-field small {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
 }
 
@@ -1223,8 +1289,8 @@ body.is-dashboard {
 .dash-citation-preview {
   background: #f7f4ec;
   border-inline-start: 3px solid var(--gold);
-  padding: 10px 14px;
-  font-size: 12px;
+  padding: 12px 16px;
+  font-size: 14px;
   color: #545346;
 }
 
@@ -1234,7 +1300,7 @@ body.is-dashboard {
   background: #fdf2f2;
   border: 1px solid #ebc9c9;
   color: #9c2b2b;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -1256,11 +1322,12 @@ body.is-dashboard {
   color: #ffffff;
   border: 1px solid #2b5979;
   border-inline-start: 3px solid var(--gold);
-  padding: 10px 16px;
-  font-size: 12px;
+  padding: 12px 18px;
+  font-size: 14px;
   font-weight: 600;
   border-radius: 2px;
   box-shadow: 0 8px 24px rgba(5, 43, 73, 0.25);
+  animation: dashViewEnter 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .mono {
@@ -1300,26 +1367,39 @@ body.is-dashboard {
   .dash-body {
     grid-template-columns: 1fr;
   }
-  .dash-rail-backdrop.is-open {
+  .dash-rail-backdrop {
     display: block;
     position: fixed;
     inset: 0;
     background: rgba(5, 43, 73, 0.45);
     z-index: 45;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.25s ease, visibility 0.25s ease;
+  }
+  .dash-rail-backdrop.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
   }
   .dash-rail {
-    display: none;
+    display: flex;
     position: fixed;
     top: 0;
     bottom: 0;
     inset-inline-start: 0;
-    width: min(280px, 84vw);
+    width: min(290px, 84vw);
     z-index: 50;
     box-shadow: -8px 0 24px rgba(5, 43, 73, 0.22);
     overflow-y: auto;
+    transform: translateX(100%);
+    visibility: hidden;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s ease;
   }
   .dash-rail.is-open {
-    display: flex;
+    transform: translateX(0);
+    visibility: visible;
   }
   .dash-rail-mobile-head {
     display: flex;

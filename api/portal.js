@@ -1,11 +1,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { verifyAuthorizedSession } from '../lib/security.js';
+import {
+  createGateCookie,
+  isEdgeShieldAuthorized,
+  isGateRequired,
+  isValidGateSlugCandidate,
+  stealthNotFoundResponse,
+  verifyAuthorizedSession,
+  verifyGateCookie,
+} from '../lib/security.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const root = path.resolve(path.dirname(__filename), '..');
 const adminDir = path.join(root, 'admin-assets');
+const publicDir = path.join(root, 'public');
 
 const ASSET_MAP = {
   'portal.js': { file: 'portal.js', mime: 'text/javascript; charset=utf-8', protected: false },
@@ -16,6 +25,15 @@ const ASSET_MAP = {
   'dashboard.js': { file: 'dashboard.js', mime: 'text/javascript; charset=utf-8', protected: true },
   'dashboard.css': { file: 'dashboard.css', mime: 'text/css; charset=utf-8', protected: true },
   'style.css': { file: 'style.css', mime: 'text/css; charset=utf-8', protected: false, fromSrc: true },
+};
+
+const STATIC_MIMES = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml; charset=utf-8',
+  '.woff': 'font/woff',
 };
 
 const SECURITY_HEADERS = {
@@ -29,26 +47,96 @@ const SECURITY_HEADERS = {
   'Referrer-Policy': 'no-referrer',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), browsing-topics=()',
   'Content-Security-Policy':
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests",
 };
+
+function isInsideDir(baseDir, candidate) {
+  const rel = path.relative(baseDir, candidate);
+  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+}
+
+function resolvePublicSubAsset(assetParam) {
+  if (assetParam.startsWith('brand-')) {
+    const safeName = path.basename(assetParam.slice('brand-'.length));
+    if (!/^[a-zA-Z0-9._-]+$/.test(safeName)) return null;
+    const ext = path.extname(safeName).toLowerCase();
+    if (!['.png', '.svg', '.woff'].includes(ext)) return null;
+    const target = path.resolve(publicDir, 'brand', safeName);
+    if (!isInsideDir(path.join(publicDir, 'brand'), target) || !fs.existsSync(target)) return null;
+    return { filePath: target, mime: STATIC_MIMES[ext] };
+  }
+
+  if (assetParam.startsWith('covers-')) {
+    const rel = assetParam.slice('covers-'.length).replace(/\\/g, '/').replace(/^\/+/, '');
+    if (!rel || rel.includes('..') || !/^(thumbs\/)?[a-zA-Z0-9._-]+$/.test(rel)) return null;
+    const ext = path.extname(rel).toLowerCase();
+    if (!['.png', '.jpg', '.jpeg', '.webp'].includes(ext)) return null;
+    const coversBase = path.join(publicDir, 'covers');
+    const target = path.resolve(coversBase, rel);
+    if (!isInsideDir(coversBase, target) || !fs.existsSync(target)) return null;
+    return { filePath: target, mime: STATIC_MIMES[ext] };
+  }
+
+  return null;
+}
 
 export async function handlePortalWebRequest(request) {
   const mode = (process.env.APP_MODE || 'both').trim().toLowerCase();
   if (mode === 'public') {
-    return new Response('Not Found', { status: 404, headers: SECURITY_HEADERS });
+    return stealthNotFoundResponse();
+  }
+  if (mode === 'admin' && !isEdgeShieldAuthorized(request)) {
+    return stealthNotFoundResponse();
   }
 
   const url = new URL(request.url);
+  if (mode === 'admin' && (url.pathname === '/fc-portal' || url.pathname.startsWith('/fc-portal/'))) {
+    return stealthNotFoundResponse();
+  }
+
+  const gateSlug = url.searchParams.get('gate');
+  let grantedGateCookie = '';
+  if (gateSlug !== null) {
+    if (!isValidGateSlugCandidate(gateSlug)) {
+      return stealthNotFoundResponse();
+    }
+    grantedGateCookie = createGateCookie(request);
+  }
+
   const asset = url.searchParams.get('asset');
+  const gateNeeded = isGateRequired();
+  let gateOrSessionOk = !gateNeeded || Boolean(grantedGateCookie) || verifyGateCookie(request);
+  let verifiedSession = null;
+
+  if (!gateOrSessionOk) {
+    verifiedSession = await verifyAuthorizedSession(request, { requireDeviceProof: false });
+    gateOrSessionOk = verifiedSession.ok;
+  }
+
+  if (!gateOrSessionOk) {
+    return stealthNotFoundResponse();
+  }
 
   if (asset) {
+    const publicSub = resolvePublicSubAsset(asset);
+    if (publicSub) {
+      return new Response(fs.readFileSync(publicSub.filePath), {
+        status: 200,
+        headers: {
+          ...SECURITY_HEADERS,
+          'Content-Type': publicSub.mime,
+          'Cache-Control': 'private, max-age=3600',
+        },
+      });
+    }
+
     const cleanAsset = path.basename(asset);
     const meta = ASSET_MAP[cleanAsset];
     if (!meta) {
-      return new Response('Not Found', { status: 404, headers: SECURITY_HEADERS });
+      return stealthNotFoundResponse();
     }
     if (meta.protected) {
-      const check = await verifyAuthorizedSession(request, { requireDeviceProof: false });
+      const check = verifiedSession || (await verifyAuthorizedSession(request, { requireDeviceProof: false }));
       if (!check.ok) {
         return new Response('Unauthorized', { status: 401, headers: SECURITY_HEADERS });
       }
@@ -56,7 +144,7 @@ export async function handlePortalWebRequest(request) {
     const baseDir = meta.fromSrc ? path.join(root, 'src') : adminDir;
     const filePath = path.join(baseDir, meta.file);
     if (!fs.existsSync(filePath)) {
-      return new Response('Not Found', { status: 404, headers: SECURITY_HEADERS });
+      return stealthNotFoundResponse();
     }
     return new Response(fs.readFileSync(filePath), {
       status: 200,
@@ -66,11 +154,18 @@ export async function handlePortalWebRequest(request) {
 
   const htmlPath = path.join(adminDir, 'portal.html');
   if (!fs.existsSync(htmlPath)) {
-    return new Response('Portal not built', { status: 500, headers: SECURITY_HEADERS });
+    return new Response('Not Found', { status: 500, headers: SECURITY_HEADERS });
+  }
+  const headers = new Headers({
+    ...SECURITY_HEADERS,
+    'Content-Type': 'text/html; charset=utf-8',
+  });
+  if (grantedGateCookie) {
+    headers.append('Set-Cookie', grantedGateCookie);
   }
   return new Response(fs.readFileSync(htmlPath), {
     status: 200,
-    headers: { ...SECURITY_HEADERS, 'Content-Type': 'text/html; charset=utf-8' },
+    headers,
   });
 }
 

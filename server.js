@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { handleApiWebRequest } from './lib/apiHandler.js';
 import { handlePortalWebRequest } from './api/portal.js';
+import { isEdgeShieldAuthorized, stealthNotFoundResponse } from './lib/security.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const root = path.dirname(__filename);
@@ -54,8 +55,8 @@ function readNodeBody(req) {
   });
 }
 
-async function toWebRequest(req) {
-  const url = `http://${req.headers.host || 'localhost'}${req.url || '/'}`;
+async function toWebRequest(req, overrideUrl = null) {
+  const url = overrideUrl || `http://${req.headers.host || 'localhost'}${req.url || '/'}`;
   const headers = new Headers();
   for (const [k, v] of Object.entries(req.headers)) {
     if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(', ') : v);
@@ -70,7 +71,6 @@ async function sendWebResponse(res, webRes) {
   webRes.headers.forEach((v, k) => {
     headersObj[k] = v;
   });
-  // Preserve Set-Cookie array properly if set
   const setCookies = typeof webRes.headers.getSetCookie === 'function' ? webRes.headers.getSetCookie() : [];
   if (setCookies.length) headersObj['set-cookie'] = setCookies;
   res.writeHead(webRes.status, headersObj);
@@ -80,7 +80,8 @@ async function sendWebResponse(res, webRes) {
 
 const server = http.createServer(async (req, res) => {
   try {
-    const urlObj = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+    const originHost = req.headers.host || 'localhost';
+    const urlObj = new URL(req.url || '/', `http://${originHost}`);
     const clean = decodeURIComponent(urlObj.pathname);
     const appMode = (process.env.APP_MODE || 'both').trim().toLowerCase();
     const adminPath = (process.env.ADMIN_PATH || '/fc-portal').trim().replace(/\/+$/, '') || '/fc-portal';
@@ -93,9 +94,22 @@ const server = http.createServer(async (req, res) => {
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
 
+    if (appMode === 'admin') {
+      const checkReq = new Request(urlObj.toString(), { headers: req.headers });
+      if (!isEdgeShieldAuthorized(checkReq)) {
+        return await sendWebResponse(res, stealthNotFoundResponse());
+      }
+    }
+
     if (clean === '/robots.txt') {
       const webReq = await toWebRequest(req);
       const webRes = await handleApiWebRequest(webReq, '/api/robots');
+      return await sendWebResponse(res, webRes);
+    }
+
+    if (clean === '/sitemap.xml') {
+      const webReq = await toWebRequest(req);
+      const webRes = await handleApiWebRequest(webReq, '/api/sitemap');
       return await sendWebResponse(res, webRes);
     }
 
@@ -113,42 +127,56 @@ const server = http.createServer(async (req, res) => {
 
     if (clean.startsWith('/portal-assets/')) {
       const assetName = clean.slice('/portal-assets/'.length);
-      const webReq = new Request(`http://${req.headers.host || 'localhost'}/api/portal?asset=${encodeURIComponent(assetName)}`, {
-        headers: req.headers,
-      });
+      const webReq = await toWebRequest(req, `http://${originHost}/api/portal?asset=${encodeURIComponent(assetName)}`);
       const webRes = await handlePortalWebRequest(webReq);
       return await sendWebResponse(res, webRes);
     }
 
-    const isAdminRoute =
-      (appMode === 'admin' && (clean === '/' || clean === adminPath)) ||
-      (appMode !== 'public' && (clean === adminPath || clean.startsWith(`${adminPath}/`)));
+    if (appMode === 'admin' && (clean.startsWith('/brand/') || clean.startsWith('/covers/'))) {
+      const prefixed = clean.startsWith('/brand/')
+        ? `brand-${clean.slice('/brand/'.length)}`
+        : `covers-${clean.slice('/covers/'.length)}`;
+      const webReq = await toWebRequest(req, `http://${originHost}/api/portal?asset=${encodeURIComponent(prefixed)}`);
+      const webRes = await handlePortalWebRequest(webReq);
+      return await sendWebResponse(res, webRes);
+    }
 
-    if (isAdminRoute) {
+    if (clean.startsWith('/e/') && appMode !== 'public') {
+      const parts = clean.slice('/e/'.length).split('/').filter(Boolean);
+      const slug = parts[0] || '';
+      const webReq = await toWebRequest(req, `http://${originHost}/api/portal?gate=${encodeURIComponent(slug)}`);
+      const webRes = await handlePortalWebRequest(webReq);
+      return await sendWebResponse(res, webRes);
+    }
+
+    const isLegacyPortal = appMode !== 'admin' && (clean === adminPath || clean.startsWith(`${adminPath}/`));
+    const isAdminRoot = appMode === 'admin' && clean === '/';
+    if (isLegacyPortal || isAdminRoot) {
       const webReq = await toWebRequest(req);
       const webRes = await handlePortalWebRequest(webReq);
       return await sendWebResponse(res, webRes);
     }
 
-    // Explicitly hide /dashboard and /admin so old guessed paths return 404
-    if (clean === '/dashboard' || clean === '/admin' || clean.startsWith('/admin-assets/')) {
-      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-      return res.end('Not Found');
+    if (clean === '/dashboard' || clean === '/admin' || clean.startsWith('/admin-assets/') || clean.startsWith('/fc-portal')) {
+      return await sendWebResponse(res, stealthNotFoundResponse());
     }
 
     if (appMode === 'admin') {
-      // Only static /brand and /covers allowed on admin-only mode
-      if (!clean.startsWith('/brand/') && !clean.startsWith('/covers/')) {
-        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-        return res.end('Not Found');
-      }
+      return await sendWebResponse(res, stealthNotFoundResponse());
+    }
+
+    if (clean.startsWith('/books/')) {
+      const slug = clean.slice('/books/'.length).replace(/\/+$/, '');
+      const webReq = await toWebRequest(req, `http://${originHost}/api/book-page?slug=${encodeURIComponent(slug)}`);
+      const webRes = await handleApiWebRequest(webReq, '/api/book-page');
+      return await sendWebResponse(res, webRes);
     }
 
     const relative = clean === '/' ? 'index.html' : clean.replace(/^\/+/, '');
     let target = path.resolve(root, relative);
     let allowedBase = root;
 
-    if (relative === 'manus-routes.json' || relative.startsWith('covers/') || relative.startsWith('brand/')) {
+    if (relative.startsWith('covers/') || relative.startsWith('brand/')) {
       target = path.resolve(publicDir, relative);
       allowedBase = publicDir;
     }
@@ -165,7 +193,7 @@ const server = http.createServer(async (req, res) => {
     fs.createReadStream(target).pipe(res);
   } catch (err) {
     console.error('Server error:', err);
-    if (!res.headersSent) res.writeHead(500);
+    if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Internal Server Error');
   }
 });

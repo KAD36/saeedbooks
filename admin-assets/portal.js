@@ -12,15 +12,34 @@ import {
 
 const appEl = document.getElementById('portal-app');
 
-function renderLoginShell({ configured, totpRequired, inviteToken, inviteMeta, errorMsg = '' }) {
+function extractAndScrubInviteToken() {
+  const hashRaw = location.hash ? location.hash.slice(1) : '';
+  const hashParams = new URLSearchParams(hashRaw);
+  const url = new URL(location.href);
+  const fromHash = hashParams.get('invite') || '';
+  const fromQuery = url.searchParams.get('invite') || '';
+  const token = (fromHash || fromQuery).trim();
+
+  if (fromHash || fromQuery) {
+    hashParams.delete('invite');
+    url.searchParams.delete('invite');
+    const nextSearch = url.searchParams.toString();
+    const nextHash = hashParams.toString();
+    const cleanUrl = `${url.pathname}${nextSearch ? `?${nextSearch}` : ''}${nextHash ? `#${nextHash}` : ''}`;
+    history.replaceState({}, '', cleanUrl);
+  }
+  return token;
+}
+
+function renderLoginShell({ inviteToken, inviteMeta, errorMsg = '' }) {
   const hasInvite = Boolean(inviteToken);
   const requiresPin = Boolean(inviteMeta?.requiresPin);
   return `<div class="auth-shell">
     <div class="topline"></div>
     <header class="auth-header">
       <div class="auth-header-inner">
-        <img src="${LOGO_URL}" alt="شعار جامعة السعيد">
-        <span class="auth-header-tag">إدارة الكتب المنشورة · دار النشر</span>
+        <img src="${LOGO_URL}" alt="شعار جامعة السعيد" width="246" height="60">
+        <span class="auth-header-tag">إدارة الكتب المنشورة</span>
       </div>
     </header>
 
@@ -31,18 +50,10 @@ function renderLoginShell({ configured, totpRequired, inviteToken, inviteMeta, e
         <p class="auth-sub">
           ${
             hasInvite
-              ? `حساب مخصص لـ <strong>${escapeHtml(inviteMeta?.label || 'مسؤول النشر')}</strong>. أدخل رمز التحقق المرسل لك للمتابعة.`
-              : 'أدخل بيانات الحساب للوصول إلى إدارة الكتب المنشورة.'
+              ? `حساب مخصص لـ <strong>${escapeHtml(inviteMeta?.label || 'مسؤول النشر')}</strong>. أدخل رمز التفعيل للمتابعة.`
+              : 'أدخل بيانات الحساب للوصول إلى لوحة إدارة الكتب.'
           }
         </p>
-
-        ${
-          !configured && !hasInvite
-            ? `<div class="auth-info" style="margin-bottom:14px">
-                <strong>ملاحظة:</strong> إعدادات الدخول غير مكتملة في هذه البيئة.
-              </div>`
-            : ''
-        }
 
         ${errorMsg ? `<div class="auth-error" style="margin-bottom:14px">${escapeHtml(errorMsg)}</div>` : ''}
 
@@ -52,8 +63,8 @@ function renderLoginShell({ configured, totpRequired, inviteToken, inviteMeta, e
                 ${
                   requiresPin
                     ? `<div class="auth-field">
-                        <label for="invite-pin">رمز التحقق (PIN)</label>
-                        <input id="invite-pin" name="pin" type="password" required autocomplete="one-time-code" class="mono" placeholder="أدخل رمز التحقق">
+                        <label for="invite-pin">رمز التفعيل (PIN)</label>
+                        <input id="invite-pin" name="pin" type="password" required autocomplete="one-time-code" class="mono" placeholder="أدخل رمز التفعيل">
                       </div>`
                     : ''
                 }
@@ -69,14 +80,10 @@ function renderLoginShell({ configured, totpRequired, inviteToken, inviteMeta, e
                   <label for="login-password">كلمة المرور</label>
                   <input id="login-password" name="password" type="password" required autocomplete="current-password" placeholder="••••••••••••">
                 </div>
-                ${
-                  totpRequired
-                    ? `<div class="auth-field">
-                        <label for="login-totp">رمز المصادقة (6 أرقام)</label>
-                        <input id="login-totp" name="totp" type="text" inputmode="numeric" pattern="\\d{6}" maxlength="6" required autocomplete="one-time-code" class="mono" placeholder="123456">
-                      </div>`
-                    : ''
-                }
+                <div class="auth-field">
+                  <label for="login-totp">رمز المصادقة (6 أرقام)</label>
+                  <input id="login-totp" name="totp" type="text" inputmode="numeric" pattern="\\d{6}" maxlength="6" autocomplete="one-time-code" class="mono" placeholder="000000">
+                </div>
                 <div class="auth-honeypot" aria-hidden="true">
                   <label for="login-website">Website</label>
                   <input id="login-website" name="website" type="text" tabindex="-1" autocomplete="off">
@@ -105,17 +112,14 @@ function ensureDashboardCssLoaded() {
   document.head.appendChild(link);
 }
 
+let activeInviteToken = extractAndScrubInviteToken();
+
 async function bootPortal() {
-  const url = new URL(location.href);
-  let inviteToken = url.searchParams.get('invite') || '';
   const sessionInfo = await getAuthSession();
 
   if (sessionInfo.authenticated && sessionInfo.csrfToken) {
     setAuthContext({ csrfToken: sessionInfo.csrfToken, role: sessionInfo.role || 'owner' });
-    if (inviteToken) {
-      url.searchParams.delete('invite');
-      history.replaceState({}, '', url.pathname + url.search);
-    }
+    activeInviteToken = '';
     document.body.classList.add('is-dashboard');
     ensureDashboardCssLoaded();
     try {
@@ -125,6 +129,7 @@ async function bootPortal() {
         role: sessionInfo.role || 'owner',
         deviceId: sessionInfo.deviceId || null,
         publicUrl: sessionInfo.publicUrl || '/',
+        storage: sessionInfo.storage || 'local-fs',
         onLogout: async () => {
           await logoutSession();
           document.body.classList.remove('is-dashboard');
@@ -133,7 +138,6 @@ async function bootPortal() {
       });
       return;
     } catch (err) {
-      // e.g., if device key was wiped or device revoked (401)
       if (err?.status === 401 || /مفتاح|مصرح|إلغاء/.test(err?.message || '')) {
         await logoutSession().catch(() => {});
         document.body.classList.remove('is-dashboard');
@@ -145,23 +149,19 @@ async function bootPortal() {
 
   document.body.classList.remove('is-dashboard');
   let challengeData = { challenge: '', inviteMeta: null };
-  if (inviteToken) {
-    challengeData = await getAuthChallenge(inviteToken).catch(() => ({ challenge: '', inviteMeta: null }));
+  if (activeInviteToken) {
+    challengeData = await getAuthChallenge(activeInviteToken).catch(() => ({ challenge: '', inviteMeta: null }));
   }
 
   const drawLogin = (errorMsg = '') => {
     appEl.innerHTML = renderLoginShell({
-      configured: sessionInfo.configured,
-      totpRequired: sessionInfo.totpRequired,
-      inviteToken,
+      inviteToken: activeInviteToken,
       inviteMeta: challengeData.inviteMeta,
       errorMsg,
     });
 
     document.getElementById('switch-password-login')?.addEventListener('click', () => {
-      inviteToken = '';
-      url.searchParams.delete('invite');
-      history.replaceState({}, '', url.pathname + url.search);
+      activeInviteToken = '';
       drawLogin();
     });
 
@@ -173,20 +173,19 @@ async function bootPortal() {
       btn.textContent = 'جارٍ التحقق...';
       try {
         if (!challengeData.challenge) {
-          challengeData = await getAuthChallenge(inviteToken);
+          challengeData = await getAuthChallenge(activeInviteToken);
         }
         await loginWithInviteToken({
-          token: inviteToken,
+          token: activeInviteToken,
           pin: pinVal,
           challenge: challengeData.challenge,
         });
-        url.searchParams.delete('invite');
-        history.replaceState({}, '', url.pathname + url.search);
+        activeInviteToken = '';
         await bootPortal();
       } catch (err) {
-        challengeData = await getAuthChallenge(inviteToken).catch(() => ({ challenge: '', inviteMeta: null }));
+        challengeData = await getAuthChallenge(activeInviteToken).catch(() => ({ challenge: '', inviteMeta: null }));
         if (!/PIN|التفعيل|التحقق/.test(err.message)) {
-          inviteToken = '';
+          activeInviteToken = '';
         }
         drawLogin(err.message);
       }

@@ -82,11 +82,12 @@ const state = {
   activityFilter: 'all',
   mobileRailOpen: false,
   editingBookId: null,
+  formDirty: false,
   pendingConfirm: null,
 };
 
 let hostEl = null;
-let portalOptions = { user: '', role: 'owner', deviceId: null, publicUrl: '/', onLogout: null };
+let portalOptions = { user: '', role: 'owner', deviceId: null, publicUrl: '/', storage: 'local-fs', onLogout: null };
 let toastTimer = null;
 
 function isOwner() {
@@ -289,7 +290,8 @@ function renderRail() {
 
 function renderSkyBand() {
   const meta = VIEW_META[state.tab] || VIEW_META.overview;
-  const storageLabel = state.security?.storage === 'vercel-blob-private' ? 'Vercel Private Blob' : 'سجل محلي محمي';
+  const activeStorage = portalOptions.storage || state.security?.storage;
+  const storageLabel = activeStorage === 'vercel-blob-private' ? 'Vercel Private Blob' : 'سجل محلي محمي';
   const title = state.tab === 'activity' && !isOwner() ? 'سجل النشاط وحالة الجهاز المعتمد' : meta.title;
   return `<section class="dash-sky-band">
     <div class="dash-breadcrumb">
@@ -1168,6 +1170,7 @@ function render() {
 
 function openBookEditor(bookId) {
   state.editingBookId = bookId;
+  state.formDirty = false;
   render();
   const dialog = document.getElementById('dash-book-dialog');
   if (dialog && typeof dialog.showModal === 'function') {
@@ -1287,19 +1290,21 @@ function bindDashboardEvents() {
 
   const handleSearchInput = (val) => {
     state.search = val;
-    const tableSearch = document.getElementById('dash-table-search');
-    if (tableSearch && tableSearch.value !== val) tableSearch.value = val;
     if (state.tab !== 'catalog') {
       state.tab = 'catalog';
-      render();
-      const globalInput = document.getElementById('dash-global-search');
-      if (globalInput) {
-        globalInput.focus();
-        globalInput.setSelectionRange(val.length, val.length);
+      const mainEl = document.getElementById('dash-main');
+      if (mainEl) {
+        mainEl.innerHTML = renderActiveView();
+        bindMainContentEvents();
       }
-      return;
+      document.querySelectorAll('[data-dash-tab]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.dashTab === 'catalog');
+      });
+    } else {
+      updateCatalogRowsInPlace();
     }
-    updateCatalogRowsInPlace();
+    const tableSearch = document.getElementById('dash-table-search');
+    if (tableSearch && tableSearch.value !== val) tableSearch.value = val;
   };
 
   document.getElementById('dash-global-search')?.addEventListener('input', (e) => handleSearchInput(e.target.value));
@@ -1470,15 +1475,44 @@ function bindMainContentEvents() {
 function bindDialogEvents() {
   const bookDialog = document.getElementById('dash-book-dialog');
   const form = document.getElementById('dash-book-form');
-  const closeBookDialog = () => {
+  const forceCloseBookDialog = () => {
     state.editingBookId = null;
+    state.formDirty = false;
     bookDialog?.close();
   };
+  const attemptCloseBookDialog = () => {
+    if (!state.formDirty) {
+      forceCloseBookDialog();
+      return;
+    }
+    openConfirmDialog({
+      title: 'تجاهل التعديلات غير المحفوظة',
+      message: 'يوجد تعديلات لم يتم حفظها في نموذج الكتاب. هل تريد الإغلاق وتجاهل التغييرات؟',
+      okLabel: 'تجاهل وإغلاق',
+      onConfirm: () => {
+        forceCloseBookDialog();
+      },
+    });
+  };
 
-  document.getElementById('dash-dialog-cancel')?.addEventListener('click', closeBookDialog);
-  document.getElementById('dash-dialog-cancel-x')?.addEventListener('click', closeBookDialog);
+  form?.addEventListener('input', () => {
+    state.formDirty = true;
+  });
+  form?.addEventListener('change', () => {
+    state.formDirty = true;
+  });
+
+  document.getElementById('dash-dialog-cancel')?.addEventListener('click', attemptCloseBookDialog);
+  document.getElementById('dash-dialog-cancel-x')?.addEventListener('click', attemptCloseBookDialog);
+  bookDialog?.addEventListener('cancel', (e) => {
+    if (state.formDirty) {
+      e.preventDefault();
+      attemptCloseBookDialog();
+    }
+  });
   bookDialog?.addEventListener('close', () => {
     state.editingBookId = null;
+    state.formDirty = false;
   });
 
   const coverInput = document.getElementById('f-cover');
@@ -1515,13 +1549,18 @@ function bindDialogEvents() {
     if (!preview || !form) return;
     preview.textContent = formatCitation({
       authors: form.authors.value.trim() || 'اسم المؤلف',
+      translator: form.translator.value.trim(),
       year: form.year.value.trim() || '2026',
+      edition: form.edition.value.trim(),
+      language: form.language.value.trim(),
+      doi: form.doi.value.trim(),
       title: form.title.value.trim() || 'عنوان الكتاب',
     });
   };
-  form?.title?.addEventListener('input', updateLiveCitation);
-  form?.authors?.addEventListener('input', updateLiveCitation);
-  form?.year?.addEventListener('input', updateLiveCitation);
+  ['title', 'authors', 'translator', 'year', 'edition', 'language', 'doi'].forEach((name) => {
+    form?.[name]?.addEventListener('input', updateLiveCitation);
+    form?.[name]?.addEventListener('change', updateLiveCitation);
+  });
 
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1596,7 +1635,7 @@ function bindDialogEvents() {
 
 export async function mountDashboard(container, options = {}) {
   hostEl = container;
-  portalOptions = { user: '', role: 'owner', deviceId: null, publicUrl: '/', onLogout: null, ...options };
+  portalOptions = { user: '', role: 'owner', deviceId: null, publicUrl: '/', storage: 'local-fs', onLogout: null, ...options };
   await refreshData();
   render();
 }

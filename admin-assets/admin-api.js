@@ -122,8 +122,11 @@ export async function getAuthSession() {
 }
 
 export async function getAuthChallenge(inviteToken = '') {
-  const q = inviteToken ? `?invite=${encodeURIComponent(inviteToken)}` : '';
-  return apiJson(`/api/auth/challenge${q}`, { cache: 'no-store' });
+  return apiJson('/api/auth/challenge', {
+    method: 'POST',
+    body: JSON.stringify(inviteToken ? { invite: inviteToken } : {}),
+    cache: 'no-store',
+  });
 }
 
 export async function loginWithCredentials({ username, password, totp, website }) {

@@ -12,12 +12,14 @@ function randomBase32(len = 20) {
 }
 
 const args = process.argv.slice(2);
-const usernameArg = args.find((a) => a.startsWith('--user='))?.split('=')[1] || 'alsaeed-owner';
+const usernameArg = args.find((a) => a.startsWith('--user='))?.split('=')[1] || 'futurecoders-owner';
 const passwordArg = args.find((a) => a.startsWith('--password='))?.split('=')[1] || crypto.randomBytes(16).toString('base64url');
 const withTotp = args.includes('--totp');
 const writeLocal = args.includes('--write-local');
 
 const sessionSecret = crypto.randomBytes(32).toString('hex');
+const edgeOriginSecret = crypto.randomBytes(32).toString('hex');
+const gateEntrySlug = crypto.randomBytes(16).toString('base64url');
 const passwordHash = hashPasswordScrypt(passwordArg);
 const totpSecret = withTotp ? randomBase32(20) : '';
 
@@ -26,6 +28,8 @@ console.log(`OWNER_USERNAME=${usernameArg}`);
 console.log(`OWNER_PASSWORD=${passwordArg}  (سري للمالك فقط — لا تشاركه ولا تحفظه في Git)`);
 console.log(`OWNER_PASSWORD_HASH=${passwordHash}`);
 console.log(`AUTH_SESSION_SECRET=${sessionSecret}`);
+console.log(`EDGE_ORIGIN_SECRET=${edgeOriginSecret}`);
+console.log(`GATE_ENTRY_SLUG=${gateEntrySlug}`);
 if (totpSecret) {
   const label = encodeURIComponent(`FutureCoders-AlSaeed:${usernameArg}`);
   const otpauth = `otpauth://totp/${label}?secret=${totpSecret}&issuer=${encodeURIComponent('Future Coders - AlSaeed Books')}`;
@@ -41,6 +45,8 @@ if (writeLocal) {
     `OWNER_USERNAME=${usernameArg}`,
     `OWNER_PASSWORD_HASH=${passwordHash}`,
     `AUTH_SESSION_SECRET=${sessionSecret}`,
+    `EDGE_ORIGIN_SECRET=${edgeOriginSecret}`,
+    `GATE_ENTRY_SLUG=${gateEntrySlug}`,
     totpSecret ? `OWNER_TOTP_SECRET=${totpSecret}` : '# OWNER_TOTP_SECRET=',
   ];
   fs.writeFileSync(envLocalPath, lines.join('\n') + '\n', 'utf8');

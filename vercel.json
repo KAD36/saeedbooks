@@ -5,7 +5,7 @@
   "outputDirectory": "dist",
   "functions": {
     "api/*.js": {
-      "includeFiles": "{admin-assets,src}/**"
+      "includeFiles": "{admin-assets,src,public}/**"
     }
   },
   "headers": [
@@ -32,6 +32,19 @@
     },
     {
       "source": "/api/(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
+      ]
+    },
+    {
+      "source": "/api/auth/(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
+        { "key": "Cache-Control", "value": "no-store" }
+      ]
+    },
+    {
+      "source": "/e/(.*)",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
         { "key": "Cache-Control", "value": "no-store" }
@@ -61,9 +74,13 @@
     { "source": "/robots.txt", "destination": "/api/router?__api=robots" },
     { "source": "/api/((?!portal).*)", "destination": "/api/router?__api=$1" },
     { "source": "/portal-assets/(.*)", "destination": "/api/portal?asset=$1" },
+    { "source": "/brand/(.*)", "destination": "/api/portal?asset=brand-$1" },
+    { "source": "/covers/(.*)", "destination": "/api/portal?asset=covers-$1" },
+    { "source": "/e/:slug", "destination": "/api/portal?gate=$1" },
+    { "source": "/e/:slug/(.*)", "destination": "/api/portal?gate=$1" },
     { "source": "/fc-portal", "destination": "/api/portal" },
     { "source": "/fc-portal/(.*)", "destination": "/api/portal" },
-    { "source": "/books/:slug", "destination": "/index.html" },
+    { "source": "/books/:slug", "destination": "/api/router?__api=book-page&slug=$1" },
     { "source": "/", "destination": "/api/portal" }
   ]
 }
