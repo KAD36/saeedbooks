@@ -1768,9 +1768,11 @@ dialog.editorial-dialog::backdrop {
   padding: 44px 0 34px;
 }
 
+.footer a.footer-brand-plaque,
 .footer-brand-plaque {
   display: inline-flex;
   align-items: center;
+  width: fit-content;
   background: #ffffff;
   padding: 10px 16px;
   border-radius: 3px;
