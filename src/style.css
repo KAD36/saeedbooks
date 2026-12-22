@@ -1775,7 +1775,14 @@ dialog.editorial-dialog::backdrop {
   padding: 10px 16px;
   border-radius: 3px;
   border-bottom: 3px solid var(--gold-line);
-  margin-bottom: 12px;
+  margin: 0 0 12px !important;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+}
+
+.footer-brand-plaque:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24);
+  text-decoration: none !important;
 }
 
 .footer-brand-plaque img {
@@ -1793,7 +1800,8 @@ dialog.editorial-dialog::backdrop {
 }
 
 .footer p,
-.footer a {
+.footer a,
+.footer-contact-row {
   font-size: 15px;
   font-weight: 500;
   color: #d0e1ec;
@@ -1803,6 +1811,21 @@ dialog.editorial-dialog::backdrop {
   display: block;
   margin: 7px 0;
   transition: color 0.18s ease;
+}
+
+.footer a.footer-inline-link {
+  display: inline;
+  margin: 0;
+}
+
+.footer-contact-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.footer-contact-list a {
+  margin: 0;
 }
 
 .footer a:hover {

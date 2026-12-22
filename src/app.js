@@ -112,7 +112,9 @@ function footer() {
   return `<footer class="footer" id="footer-contact">
     <div class="container footer-grid">
       <div>
-        <div class="footer-brand-plaque"><img src="${LOGO_URL}" alt="شعار جامعة السعيد" width="205" height="38" loading="lazy"></div>
+        <a class="footer-brand-plaque" href="${OFFICIAL_URL}/" target="_blank" rel="noopener noreferrer" aria-label="الموقع الرسمي لجامعة السعيد">
+          <img src="${LOGO_URL}" alt="شعار جامعة السعيد" width="205" height="38" loading="lazy">
+        </a>
         <p>دار جامعة السعيد للطباعة والنشر<br>تعز، الجمهورية اليمنية</p>
       </div>
       <div>
@@ -124,7 +126,12 @@ function footer() {
       </div>
       <div>
         <h3>معلومات التواصل</h3>
-        <p>04271558/60<br>info@alsaeeduni.edu.ye<br>ص.ب: 4999, تعز</p>
+        <div class="footer-contact-list">
+          <span class="footer-contact-row">الهاتف: <a class="footer-inline-link" href="tel:+9674271558"><bdi dir="ltr">04-271558</bdi></a> / <a class="footer-inline-link" href="tel:+9674271560"><bdi dir="ltr">04-271560</bdi></a></span>
+          <a href="mailto:info@alsaeeduni.edu.ye">البريد الإلكتروني: <bdi dir="ltr">info@alsaeeduni.edu.ye</bdi></a>
+          <a href="${OFFICIAL_URL}/" target="_blank" rel="noopener noreferrer">الموقع الرسمي: <bdi dir="ltr">alsaeeduni.edu.ye</bdi></a>
+          <a href="https://maps.google.com/?q=Al-Saeed+University+Taiz+Yemen" target="_blank" rel="noopener noreferrer">العنوان: ص.ب 4999، تعز، اليمن</a>
+        </div>
       </div>
     </div>
     <div class="container footer-bottom">
