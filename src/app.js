@@ -178,8 +178,8 @@ function home(books) {
         <div class="hero-content">
           <div>
             <p class="overline">دار جامعة السعيد للطباعة والنشر · SPPH</p>
-            <h1>فهرس الكتب العلمية المنشورة</h1>
-            <p class="hero-description">منصة الإصدارات الأكاديمية المحكّمة بجامعة السعيد: تصفح السجلات الكاملة، معرّفات DOI وISSN، صيغ الاقتباس المعيارية، والنسخ الرقمية.</p>
+            <h1>الكتب المنشورة</h1>
+            <p class="hero-description">فهرس الإصدارات العلمية الصادرة عن دار جامعة السعيد، متاحًا للبحث والاطلاع والتوثيق الببليوغرافي.</p>
           </div>
           <div class="hero-search">
             <label class="global-search">
@@ -223,14 +223,14 @@ function home(books) {
     <section class="container catalog-section">
       <div class="catalog-heading">
         <div>
-          <p class="overline">الفهرس المرجعي الحي</p>
-          <h2>كتب ومؤلفات دار جامعة السعيد</h2>
+          <p class="overline">فهرس الإصدارات</p>
+          <h2>كتب ومؤلفات علمية</h2>
           <p id="result-count">${books.length} إصدارات متاحة في الفهرس</p>
         </div>
         <div class="catalog-controls">
           <div class="view-switcher" role="group" aria-label="نمط العرض">
-            <button type="button" class="view-btn ${catalogUiState.viewMode === 'grid' ? 'active' : ''}" data-view-mode="grid">بطاقات مفصّلة</button>
-            <button type="button" class="view-btn ${catalogUiState.viewMode === 'list' ? 'active' : ''}" data-view-mode="list">فهرس مكتبي</button>
+            <button type="button" class="view-btn ${catalogUiState.viewMode === 'grid' ? 'active' : ''}" data-view-mode="grid">بطاقات</button>
+            <button type="button" class="view-btn ${catalogUiState.viewMode === 'list' ? 'active' : ''}" data-view-mode="list">قائمة مفهرسة</button>
           </div>
           <div class="catalog-sort">
             <label for="sort">ترتيب:</label>
@@ -294,7 +294,7 @@ function home(books) {
         <div class="results">
           <div class="results-bar">
             <strong id="result-label">عرض جميع الكتب</strong>
-            <span>اضغط على أي غلاف أو عنوان لفتح السجل الأكاديمي الكامل</span>
+            <span>اضغط على الغلاف أو العنوان لفتح بيانات الكتاب</span>
           </div>
           <div id="active-chips" class="active-chips" hidden></div>
           <div id="book-list" class="book-list"></div>
@@ -398,11 +398,11 @@ function detail(book, books) {
       <div class="book-detail-grid">
         <article class="book-description">
           <section>
-            <h2>عن الكتاب والملخص العلمي</h2>
+            <h2>عن الكتاب</h2>
             <p>${escapeHtml(book.summary || 'لا يوجد ملخص مضاف لهذا السجل.')}</p>
           </section>
           <section>
-            <h2>الكلمات المفتاحية والموضوعات</h2>
+            <h2>الكلمات المفتاحية</h2>
             <div class="keywords">
               ${
                 keywordTags.length
@@ -415,7 +415,7 @@ function detail(book, books) {
           </section>
           <section class="citation-studio">
             <div class="citation-head">
-              <h2>توليد وتصدير الاقتباس الأكاديمي</h2>
+              <h2>الاقتباس العلمي</h2>
               <div class="citation-tabs" role="tablist" aria-label="صيغ التوثيق">
                 <button type="button" class="cite-tab active" data-cite-style="apa">APA</button>
                 <button type="button" class="cite-tab" data-cite-style="mla">MLA</button>
@@ -433,7 +433,7 @@ function detail(book, books) {
           </section>
         </article>
         <aside class="publication-panel">
-          <div class="panel-title"><span>SPPH</span><h2>البطاقة الببليوغرافية</h2></div>
+          <div class="panel-title"><span>SPPH</span><h2>بيانات الكتاب</h2></div>
           ${facts(book, code)}
         </aside>
       </div>
@@ -441,7 +441,7 @@ function detail(book, books) {
       ${
         related.length
           ? `<section class="related-section">
-              <h2>إصدارات علمية ذات صلة من دار النشر</h2>
+              <h2>إصدارات ذات صلة</h2>
               <div class="related-grid">${related.map((b) => bookCard(b, books.indexOf(b))).join('')}</div>
             </section>`
           : ''

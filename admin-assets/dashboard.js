@@ -60,9 +60,9 @@ const VIEW_META = {
     subtitle: 'مراجعة معرّفات الكتب الرقمية وروابط التحميل وتصدير البيانات الببليوغرافية.',
   },
   activity: {
-    overline: 'التحكم الحصري للمالك والأمان',
-    title: 'الأمان وتوزيع الروابط والأجهزة المعتمدة',
-    subtitle: 'إصدار روابط دخول لمرة واحدة مقيدة بجهاز واحد وإلغاء الصلاحيات فورًا.',
+    overline: 'الصلاحيات وسجل العمليات',
+    title: 'إدارة الصلاحيات وسجل النشاط',
+    subtitle: 'متابعة عمليات النشر، إدارة روابط التحرير المؤقتة، ومراجعة الأجهزة المتصلة.',
   },
 };
 
@@ -101,7 +101,7 @@ function getNavItems() {
     { id: 'identifiers', label: 'المعرّفات والاقتباسات', icon: 'M7 7h10M7 12h6M7 17h10M4 4h16v16H4z' },
     {
       id: 'activity',
-      label: isOwner() ? 'التوزيع والأجهزة والأمان' : 'سجل النشاط والحساب',
+      label: isOwner() ? 'الصلاحيات وسجل النشاط' : 'سجل النشاط والحساب',
       icon: 'M12 6v6l4 2m6-2a10 10 0 1 1-20 0 10 10 0 0 1 20 0z',
     },
   ];
@@ -177,8 +177,8 @@ function getPublicBookUrl(bookId) {
 function renderTopbar() {
   const publicHome = portalOptions.publicUrl || '/';
   const roleTag = isOwner()
-    ? `المالك الحصري: ${escapeHtml(portalOptions.user)}`
-    : `محرر مقيد بجهاز معتمد: ${escapeHtml(portalOptions.user)}`;
+    ? `إدارة النظام: ${escapeHtml(portalOptions.user)}`
+    : `محرر الكتب: ${escapeHtml(portalOptions.user)}`;
   return `<div class="topline"></div>
   <div class="utility">
     <div class="container utility-inner" style="max-width:1460px;padding:0 24px">
@@ -788,7 +788,7 @@ function renderActivityView() {
             <div class="dash-seg-tabs">
               ${[
                 ['all', 'كل الأحداث'],
-                ['admin', 'الإدارة والأمان'],
+                ['admin', 'عمليات التحرير والصلاحيات'],
                 ['visitor', 'تفاعلات الزوار'],
               ]
                 .map(
@@ -839,12 +839,12 @@ function renderActivityView() {
           ownerMode
             ? `<section class="dash-panel">
                 <div class="dash-panel-head">
-                  <h2>توزيع رابط لمرة واحدة لجهاز ومعرف واحد (للمالك فقط)</h2>
-                  <span>حصري للمالك</span>
+                  <h2>إصدار رابط وصول مؤقت</h2>
+                  <span>صلاحية تحرير</span>
                 </div>
                 <div class="dash-panel-body">
                   <p class="dash-book-cell-sub" style="margin:0 0 12px;line-height:1.65">
-                    أنت وحدك تملك إصدار هذا الرابط. عند فتحه من قبل المستلم يُولَّد مفتاح جهاز مشفر غير قابل للتصدير (ECDSA P-256) ويُحرق الرابط فورًا بحيث لا يعمل على أي جهاز أو متصفح آخر.
+                    أنشئ رابطًا مخصصًا لمحرر الكتب. يرتبط الرابط بأول متصفح يُفتح منه ويُغلق تلقائيًا بعد أول تفعيل أو عند الإلغاء.
                   </p>
                   <form id="dash-invite-form" class="dash-invite-form">
                     <input class="dash-input" id="invite-label" type="text" required value="مسؤول جامعة السعيد" placeholder="اسم المستلم أو الجهة">
@@ -854,16 +854,16 @@ function renderActivityView() {
                       <option value="120" selected>صالح ساعتين</option>
                       <option value="1440">صالح 24 ساعة</option>
                     </select>
-                    <button class="dash-btn dash-btn-primary dash-btn-sm" type="submit" id="invite-gen-btn">توليد رابط مقيد بجهاز واحد</button>
+                    <button class="dash-btn dash-btn-primary dash-btn-sm" type="submit" id="invite-gen-btn">إنشاء رابط الوصول</button>
                   </form>
                   ${
                     state.generatedInvite
                       ? `<div class="dash-invite-box">
                           <div class="dash-book-cell-sub">
-                            صالح للاستخدام <strong>مرة واحدة فقط</strong> حتى ${formatDateTime(state.generatedInvite.expiresAt)}${state.generatedInvite.requiresPin ? ' (يتطلب رمز PIN الذي أدخلته)' : ''}:
+                            صالح للاستخدام <strong>مرة واحدة</strong> حتى ${formatDateTime(state.generatedInvite.expiresAt)}${state.generatedInvite.requiresPin ? ' (يتطلب رمز PIN المحدد)' : ''}:
                           </div>
                           <input class="dash-input mono ltr-cell" id="generated-invite-input" readonly value="${escapeHtml(state.generatedInvite.inviteUrl)}" style="width:100%">
-                          <button type="button" class="dash-btn dash-btn-secondary dash-btn-sm" id="copy-generated-invite">نسخ الرابط المقيد</button>
+                          <button type="button" class="dash-btn dash-btn-secondary dash-btn-sm" id="copy-generated-invite">نسخ الرابط</button>
                         </div>`
                       : ''
                   }
@@ -872,8 +872,8 @@ function renderActivityView() {
 
               <section class="dash-panel">
                 <div class="dash-panel-head">
-                  <h2>الأجهزة المعتمدة والروابط المصدرة</h2>
-                  <span>${formatNumber(devices.filter((d) => !d.revoked).length)} جهاز نشط</span>
+                  <h2>الأجهزة والجلسات المصرح لها</h2>
+                  <span>${formatNumber(devices.filter((d) => !d.revoked).length)} نشط</span>
                 </div>
                 <div class="dash-panel-body">
                   ${
@@ -889,20 +889,20 @@ function renderActivityView() {
                                 <div>
                                   ${
                                     d.revoked
-                                      ? `<span class="dash-mark-miss">تم الإلغاء</span>`
-                                      : `<button type="button" class="dash-btn dash-btn-danger dash-btn-sm" data-revoke-device="${escapeHtml(d.id)}">إلغاء الجهاز فورًا</button>`
+                                      ? `<span class="dash-mark-miss">متوقف</span>`
+                                      : `<button type="button" class="dash-btn dash-btn-danger dash-btn-sm" data-revoke-device="${escapeHtml(d.id)}">إيقاف الصلاحية</button>`
                                   }
                                 </div>
                               </div>`
                             )
                             .join('')}
                         </div>`
-                      : `<div class="dash-book-cell-sub">لم يتم ربط أي جهاز مستلم حتى الآن.</div>`
+                      : `<div class="dash-book-cell-sub">لا توجد أجهزة مرتبطة حاليًا.</div>`
                   }
                   ${
                     invites.some((i) => i.status === 'pending')
                       ? `<div style="margin-top:14px;padding-top:12px;border-top:1px solid #eef2f4">
-                          <div class="dash-book-cell-sub" style="margin-bottom:8px"><strong>روابط معلقة بانتظار التفعيل:</strong></div>
+                          <div class="dash-book-cell-sub" style="margin-bottom:8px"><strong>روابط معلقة:</strong></div>
                           ${invites
                             .filter((i) => i.status === 'pending')
                             .map(
@@ -919,14 +919,14 @@ function renderActivityView() {
               </section>`
             : `<section class="dash-panel">
                 <div class="dash-panel-head">
-                  <h2>معلومات الجلسة والجهاز المعتمد</h2>
-                  <span>محرر مقيد</span>
+                  <h2>بيانات الحساب الحالي</h2>
+                  <span>محرر الكتب</span>
                 </div>
                 <div class="dash-panel-body">
                   <dl class="facts" style="padding:0">
-                    <div><dt>الحساب</dt><dd>${escapeHtml(portalOptions.user)}</dd></div>
-                    <div><dt>معرّف الجهاز المرتبط</dt><dd class="mono ltr-cell">${escapeHtml(portalOptions.deviceId || '—')}</dd></div>
-                    <div><dt>حالة التشفير</dt><dd>مقيد بمفتاح ECDSA P-256 غير قابل للتصدير</dd></div>
+                    <div><dt>الاسم المعتمد</dt><dd>${escapeHtml(portalOptions.user)}</dd></div>
+                    <div><dt>معرّف الجلسة</dt><dd class="mono ltr-cell">${escapeHtml(portalOptions.deviceId || '—')}</dd></div>
+                    <div><dt>الصلاحيات</dt><dd>تحرير ونشر الكتب المنشورة</dd></div>
                   </dl>
                 </div>
               </section>`
@@ -934,17 +934,14 @@ function renderActivityView() {
 
         <section class="dash-panel">
           <div class="dash-panel-head">
-            <h2>طبقات الحماية والدعم الفني</h2>
+            <h2>الدعم والتطوير الفني</h2>
             <span>${FUTURE_CODERS.name}</span>
           </div>
           <div class="dash-panel-body">
-            ${
-              protections.length
-                ? `<ul class="dash-sec-checklist">
-                    ${protections.map((p) => `<li>${escapeHtml(p)}</li>`).join('')}
-                  </ul>`
-                : ''
-            }
+            <dl class="facts" style="padding:0;margin-bottom:14px">
+              <div><dt>قاعدة البيانات</dt><dd>${state.sourceMode === 'api' && state.security?.storage === 'vercel-blob-private' ? 'تخزين سحابي خاص متصل بالفهرس' : 'سجل الخادم المباشر'}</dd></div>
+              <div><dt>المزامنة مع الفهرس</dt><dd>مفعّلة وفورية</dd></div>
+            </dl>
 
             <div class="dash-fc-light-card">
               <div class="dash-book-cell-sub">تصميم وتطوير النظام</div>
@@ -1385,7 +1382,7 @@ function bindMainContentEvents() {
       state.generatedInvite = await createInviteLink({ label, ttlMinutes, pin });
       await refreshData();
       render();
-      showToast('تم توليد الرابط المقيد بجهاز واحد بنجاح.');
+      showToast('تم إنشاء رابط الوصول.');
     } catch (err) {
       showToast(err.message);
     } finally {
@@ -1396,21 +1393,21 @@ function bindMainContentEvents() {
   document.getElementById('copy-generated-invite')?.addEventListener('click', () => {
     const val = document.getElementById('generated-invite-input')?.value || '';
     navigator.clipboard?.writeText(val);
-    showToast('تم نسخ الرابط المقيد.');
+    showToast('تم نسخ الرابط.');
   });
 
   document.querySelectorAll('[data-revoke-device]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const devId = btn.dataset.revokeDevice;
       openConfirmDialog({
-        title: 'إلغاء صلاحية الجهاز فورًا',
-        message: `سيتم طرد الجهاز (${devId}) فورًا ولن يتمكن من الدخول إلا برابط دعوة جديد منك. هل تود المتابعة؟`,
-        okLabel: 'إلغاء الجهاز',
+        title: 'إيقاف صلاحية الجهاز',
+        message: `سيتم إنهاء جلسة الجهاز (${devId}) ومنعه من الدخول مجددًا. هل تود المتابعة؟`,
+        okLabel: 'إيقاف الصلاحية',
         onConfirm: async () => {
           await revokeDevice(devId);
           await refreshData();
           render();
-          showToast('تم إلغاء صلاحية الجهاز فورًا.');
+          showToast('تم إيقاف صلاحية الجهاز.');
         },
       });
     });

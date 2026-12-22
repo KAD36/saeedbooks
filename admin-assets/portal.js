@@ -20,26 +20,26 @@ function renderLoginShell({ configured, totpRequired, inviteToken, inviteMeta, e
     <header class="auth-header">
       <div class="auth-header-inner">
         <img src="${LOGO_URL}" alt="شعار جامعة السعيد">
-        <span class="auth-header-tag">بوابة الإدارة المحمية · دار النشر</span>
+        <span class="auth-header-tag">إدارة الكتب المنشورة · دار النشر</span>
       </div>
     </header>
 
     <main class="auth-main">
       <section class="auth-card">
-        <p class="auth-overline">${hasInvite ? 'دعوة دخول مقيدة بجهاز واحد' : 'وصول مخصص للمالك · Future Coders'}</p>
-        <h1>${hasInvite ? 'ربط الجهاز وتفعيل الدخول' : 'تسجيل الدخول إلى إدارة الكتب'}</h1>
+        <p class="auth-overline">${hasInvite ? 'دعوة تحرير الفهرس' : 'دار جامعة السعيد للطباعة والنشر'}</p>
+        <h1>${hasInvite ? 'تفعيل حساب التحرير' : 'تسجيل الدخول'}</h1>
         <p class="auth-sub">
           ${
             hasInvite
-              ? `دعوة مخصصة لـ <strong>${escapeHtml(inviteMeta?.label || 'المسؤول المعتمد')}</strong>. عند التفعيل، يُقفل هذا الرابط نهائيًا على هذا الجهاز والمتصفح فقط ولا يعمل على أي جهاز آخر.`
-              : 'أدخل بيانات حساب المالك للتحكم في الفهرس وإصدار روابط الدخول المقيدة.'
+              ? `حساب مخصص لـ <strong>${escapeHtml(inviteMeta?.label || 'مسؤول النشر')}</strong>. أدخل رمز التحقق المرسل لك للمتابعة.`
+              : 'أدخل بيانات الحساب للوصول إلى إدارة الكتب المنشورة.'
           }
         </p>
 
         ${
           !configured && !hasInvite
             ? `<div class="auth-info" style="margin-bottom:14px">
-                <strong>تنبيه إعداد الخادم:</strong> لم يتم ضبط متغيرات المصادقة على البيئة الحالية بعد.
+                <strong>ملاحظة:</strong> إعدادات الدخول غير مكتملة في هذه البيئة.
               </div>`
             : ''
         }
@@ -52,18 +52,18 @@ function renderLoginShell({ configured, totpRequired, inviteToken, inviteMeta, e
                 ${
                   requiresPin
                     ? `<div class="auth-field">
-                        <label for="invite-pin">رمز التفعيل الإضافي (PIN)</label>
-                        <input id="invite-pin" name="pin" type="password" required autocomplete="one-time-code" class="mono" placeholder="أدخل رمز التفعيل المرسل لك">
+                        <label for="invite-pin">رمز التحقق (PIN)</label>
+                        <input id="invite-pin" name="pin" type="password" required autocomplete="one-time-code" class="mono" placeholder="أدخل رمز التحقق">
                       </div>`
                     : ''
                 }
-                <button type="submit" class="btn btn-primary auth-submit" id="invite-submit-btn">تفعيل وربط هذا الجهاز نهائيًا</button>
-                <button type="button" class="btn btn-light" id="switch-password-login">دخول المالك بكلمة المرور</button>
+                <button type="submit" class="btn btn-primary auth-submit" id="invite-submit-btn">متابعة الدخول</button>
+                <button type="button" class="btn btn-light" id="switch-password-login">الدخول بحساب الإدارة</button>
               </form>`
             : `<form id="password-login-form" class="auth-form" autocomplete="on">
                 <div class="auth-field">
-                  <label for="login-username">اسم المستخدم (المالك)</label>
-                  <input id="login-username" name="username" type="text" required autocomplete="username" placeholder="alsaeed-owner">
+                  <label for="login-username">اسم المستخدم</label>
+                  <input id="login-username" name="username" type="text" required autocomplete="username" placeholder="اسم المستخدم">
                 </div>
                 <div class="auth-field">
                   <label for="login-password">كلمة المرور</label>
@@ -72,7 +72,7 @@ function renderLoginShell({ configured, totpRequired, inviteToken, inviteMeta, e
                 ${
                   totpRequired
                     ? `<div class="auth-field">
-                        <label for="login-totp">رمز المصادقة الثنائية (6 أرقام)</label>
+                        <label for="login-totp">رمز المصادقة (6 أرقام)</label>
                         <input id="login-totp" name="totp" type="text" inputmode="numeric" pattern="\\d{6}" maxlength="6" required autocomplete="one-time-code" class="mono" placeholder="123456">
                       </div>`
                     : ''
@@ -81,21 +81,15 @@ function renderLoginShell({ configured, totpRequired, inviteToken, inviteMeta, e
                   <label for="login-website">Website</label>
                   <input id="login-website" name="website" type="text" tabindex="-1" autocomplete="off">
                 </div>
-                <button type="submit" class="btn btn-primary auth-submit" id="login-submit-btn">تسجيل الدخول</button>
+                <button type="submit" class="btn btn-primary auth-submit" id="login-submit-btn">دخول</button>
               </form>`
         }
-
-        <ul class="auth-security-list">
-          <li>ربط الجهاز بمفتاح تشفير ECDSA P-256 غير قابل للتصدير</li>
-          <li>حرق فوري للرابط بعد أول استخدام مع قفل منع التكرار</li>
-          <li>جلسة محصنة (HttpOnly + SameSite=Strict + CSRF + 2FA)</li>
-        </ul>
       </section>
     </main>
 
     <footer class="auth-footer">
       <div class="auth-footer-inner">
-        <span>© 2026 جامعة السعيد · بوابة إدارة النشر</span>
+        <span>© 2026 جامعة السعيد · دار الطباعة والنشر</span>
         ${renderFutureCodersDarkFooterSignature()}
       </div>
     </footer>
@@ -176,7 +170,7 @@ async function bootPortal() {
       const btn = document.getElementById('invite-submit-btn');
       const pinVal = document.getElementById('invite-pin')?.value.trim() || '';
       btn.disabled = true;
-      btn.textContent = 'جارٍ توليد مفتاح الجهاز وتفعيل الجلسة...';
+      btn.textContent = 'جارٍ التحقق...';
       try {
         if (!challengeData.challenge) {
           challengeData = await getAuthChallenge(inviteToken);
@@ -191,7 +185,7 @@ async function bootPortal() {
         await bootPortal();
       } catch (err) {
         challengeData = await getAuthChallenge(inviteToken).catch(() => ({ challenge: '', inviteMeta: null }));
-        if (!/PIN|التفعيل/.test(err.message)) {
+        if (!/PIN|التفعيل|التحقق/.test(err.message)) {
           inviteToken = '';
         }
         drawLogin(err.message);
