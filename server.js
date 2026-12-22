@@ -99,6 +99,12 @@ const server = http.createServer(async (req, res) => {
       return await sendWebResponse(res, webRes);
     }
 
+    if (clean === '/api/portal' || clean.startsWith('/api/portal/')) {
+      const webReq = await toWebRequest(req);
+      const webRes = await handlePortalWebRequest(webReq);
+      return await sendWebResponse(res, webRes);
+    }
+
     if (clean.startsWith('/api/')) {
       const webReq = await toWebRequest(req);
       const webRes = await handleApiWebRequest(webReq, clean);

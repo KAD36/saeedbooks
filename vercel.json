@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
@@ -58,7 +59,7 @@
   ],
   "rewrites": [
     { "source": "/robots.txt", "destination": "/api/router?__api=robots" },
-    { "source": "/api/(.*)", "destination": "/api/router?__api=$1" },
+    { "source": "/api/((?!portal).*)", "destination": "/api/router?__api=$1" },
     { "source": "/portal-assets/(.*)", "destination": "/api/portal?asset=$1" },
     { "source": "/fc-portal", "destination": "/api/portal" },
     { "source": "/fc-portal/(.*)", "destination": "/api/portal" },

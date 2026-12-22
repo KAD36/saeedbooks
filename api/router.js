@@ -1,4 +1,5 @@
 import { handleApiWebRequest } from '../lib/apiHandler.js';
+import { handlePortalWebRequest } from './portal.js';
 
 function resolveOverridePath(request) {
   const url = new URL(request.url);
@@ -9,22 +10,30 @@ function resolveOverridePath(request) {
   return url.pathname;
 }
 
+async function dispatch(request) {
+  const resolved = resolveOverridePath(request);
+  if (resolved === '/api/portal' || resolved.startsWith('/api/portal/')) {
+    return handlePortalWebRequest(request);
+  }
+  return handleApiWebRequest(request, resolved);
+}
+
 export async function GET(request) {
-  return handleApiWebRequest(request, resolveOverridePath(request));
+  return dispatch(request);
 }
 
 export async function POST(request) {
-  return handleApiWebRequest(request, resolveOverridePath(request));
+  return dispatch(request);
 }
 
 export async function PUT(request) {
-  return handleApiWebRequest(request, resolveOverridePath(request));
+  return dispatch(request);
 }
 
 export async function PATCH(request) {
-  return handleApiWebRequest(request, resolveOverridePath(request));
+  return dispatch(request);
 }
 
 export async function DELETE(request) {
-  return handleApiWebRequest(request, resolveOverridePath(request));
+  return dispatch(request);
 }
