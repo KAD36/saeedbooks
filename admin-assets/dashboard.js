@@ -7,6 +7,7 @@ import {
   createBook,
   createInviteLink,
   deleteBook,
+  downloadSecureExport,
   escapeHtml,
   formatCitation,
   formatDateTime,
@@ -16,6 +17,9 @@ import {
   parsePageCount,
   resetCatalog,
   resolvePdfUrl,
+  revokeAllSessionsApi,
+  revokeDevice,
+  revokePendingInvite,
   splitPeople,
   updateBook,
   updateBookStatus,
@@ -32,14 +36,6 @@ const PRESET_COVERS = [
   { value: '/covers/book7.png', label: 'غلاف 7 — تغذية الإنسان' },
   { value: '/covers/book8.png', label: 'غلاف 8 — الكيمياء الدوائية' },
   { value: '/covers/book9.png', label: 'غلاف 9 — الكيمياء الكهربائية (مترجم)' },
-];
-
-const NAV_ITEMS = [
-  { id: 'overview', label: 'لوحة المتابعة العامة', icon: 'M3 4h8v7H3V4zm10 0h8v4h-8V4zM3 13h8v7H3v-7zm10-3h8v10h-8V10z' },
-  { id: 'catalog', label: 'إدارة الكتب والنسخ', icon: 'M4 4h14a2 2 0 0 1 2 2v13a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2V4zm3 4h9M7 12h9' },
-  { id: 'taxonomy', label: 'المؤلفون والتخصصات', icon: 'M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0zm-11 9a7 7 0 0 1 14 0' },
-  { id: 'identifiers', label: 'المعرّفات والاقتباسات', icon: 'M7 7h10M7 12h6M7 17h10M4 4h16v16H4z' },
-  { id: 'activity', label: 'الأمان والنشاط والإعدادات', icon: 'M12 6v6l4 2m6-2a10 10 0 1 1-20 0 10 10 0 0 1 20 0z' },
 ];
 
 const VIEW_META = {
@@ -64,9 +60,9 @@ const VIEW_META = {
     subtitle: 'مراجعة معرّفات الكتب الرقمية وروابط التحميل وتصدير البيانات الببليوغرافية.',
   },
   activity: {
-    overline: 'الحماية والتدقيق وإعدادات النظام',
-    title: 'الأمان والنشاط ومشاركة الدخول',
-    subtitle: 'متابعة التعديلات الأمنية، توليد روابط دخول لمرة واحدة للمسؤول، وإدارة النسخة الرسمية.',
+    overline: 'التحكم الحصري للمالك والأمان',
+    title: 'الأمان وتوزيع الروابط والأجهزة المعتمدة',
+    subtitle: 'إصدار روابط دخول لمرة واحدة مقيدة بجهاز واحد وإلغاء الصلاحيات فورًا.',
   },
 };
 
@@ -90,8 +86,26 @@ const state = {
 };
 
 let hostEl = null;
-let portalOptions = { user: '', publicUrl: '/', onLogout: null };
+let portalOptions = { user: '', role: 'owner', deviceId: null, publicUrl: '/', onLogout: null };
 let toastTimer = null;
+
+function isOwner() {
+  return portalOptions.role === 'owner';
+}
+
+function getNavItems() {
+  return [
+    { id: 'overview', label: 'لوحة المتابعة العامة', icon: 'M3 4h8v7H3V4zm10 0h8v4h-8V4zM3 13h8v7H3v-7zm10-3h8v10h-8V10z' },
+    { id: 'catalog', label: 'إدارة الكتب والنسخ', icon: 'M4 4h14a2 2 0 0 1 2 2v13a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2V4zm3 4h9M7 12h9' },
+    { id: 'taxonomy', label: 'المؤلفون والتخصصات', icon: 'M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0zm-11 9a7 7 0 0 1 14 0' },
+    { id: 'identifiers', label: 'المعرّفات والاقتباسات', icon: 'M7 7h10M7 12h6M7 17h10M4 4h16v16H4z' },
+    {
+      id: 'activity',
+      label: isOwner() ? 'التوزيع والأجهزة والأمان' : 'سجل النشاط والحساب',
+      icon: 'M12 6v6l4 2m6-2a10 10 0 1 1-20 0 10 10 0 0 1 20 0z',
+    },
+  ];
+}
 
 function iconSvg(pathD) {
   return `<svg class="dash-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${pathD}"/></svg>`;
@@ -116,16 +130,17 @@ function showToast(message) {
 }
 
 async function refreshData() {
-  const [data, sec] = await Promise.all([
-    loadAdminCatalog({ status: 'all' }),
-    getSecuritySummary().catch(() => null),
-  ]);
+  const data = await loadAdminCatalog({ status: 'all' });
   state.books = data.books || [];
   state.stats = data.stats;
   state.activity = data.activity || [];
   state.updatedAt = data.updatedAt;
   state.sourceMode = data.sourceMode;
-  if (sec) state.security = sec;
+  if (isOwner()) {
+    state.security = await getSecuritySummary().catch(() => null);
+  } else {
+    state.security = null;
+  }
 }
 
 function getFilteredBooks() {
@@ -161,10 +176,13 @@ function getPublicBookUrl(bookId) {
 
 function renderTopbar() {
   const publicHome = portalOptions.publicUrl || '/';
+  const roleTag = isOwner()
+    ? `المالك الحصري: ${escapeHtml(portalOptions.user)}`
+    : `محرر مقيد بجهاز معتمد: ${escapeHtml(portalOptions.user)}`;
   return `<div class="topline"></div>
   <div class="utility">
     <div class="container utility-inner" style="max-width:1460px;padding:0 24px">
-      <span>جامعة السعيد · بوابة إدارة النشر المحمية (${escapeHtml(portalOptions.user || 'المسؤول')})</span>
+      <span>جامعة السعيد · ${roleTag}</span>
       <div class="utility-links">
         <a href="${OFFICIAL_URL}/" target="_blank" rel="noreferrer">موقع الجامعة</a>
         <a href="${escapeHtml(publicHome)}" target="_blank" rel="noreferrer">الفهرس العام ↗</a>
@@ -216,26 +234,28 @@ function renderRail() {
       </div>
       <div class="dash-nav-group-label">أقسام الإدارة</div>
       <nav class="dash-nav" aria-label="أقسام لوحة التحكم">
-        ${NAV_ITEMS.map(
-          (item) => `<button type="button" class="dash-nav-btn ${state.tab === item.id ? 'active' : ''}" data-dash-tab="${item.id}">
-            <span class="dash-nav-main">${iconSvg(item.icon)}<span>${item.label}</span></span>
-            ${counts[item.id] !== null ? `<span class="dash-nav-count">${formatNumber(counts[item.id])}</span>` : ''}
-          </button>`
-        ).join('')}
+        ${getNavItems()
+          .map(
+            (item) => `<button type="button" class="dash-nav-btn ${state.tab === item.id ? 'active' : ''}" data-dash-tab="${item.id}">
+              <span class="dash-nav-main">${iconSvg(item.icon)}<span>${item.label}</span></span>
+              ${counts[item.id] !== null ? `<span class="dash-nav-count">${formatNumber(counts[item.id])}</span>` : ''}
+            </button>`
+          )
+          .join('')}
       </nav>
 
       <div class="dash-rail-section">
         <div class="dash-nav-group-label">تصدير الفهرس</div>
         <div class="dash-export-links">
-          <a class="dash-export-link" href="/api/export?format=csv" download="saeed-books-catalog.csv">
+          <button type="button" class="dash-export-link dash-export-btn" data-export-fmt="csv" data-export-file="saeed-books-catalog.csv">
             <span>جدول Excel عربي</span><span>CSV</span>
-          </a>
-          <a class="dash-export-link" href="/api/export?format=bibtex" download="saeed-books.bib">
+          </button>
+          <button type="button" class="dash-export-link dash-export-btn" data-export-fmt="bibtex" data-export-file="saeed-books.bib">
             <span>مراجع علمية</span><span>BibTeX</span>
-          </a>
-          <a class="dash-export-link" href="/api/export?format=json" download="saeed-books-backup.json">
+          </button>
+          <button type="button" class="dash-export-link dash-export-btn" data-export-fmt="json" data-export-file="saeed-books-backup.json">
             <span>نسخة السجلات الكاملة</span><span>JSON</span>
-          </a>
+          </button>
         </div>
       </div>
 
@@ -269,17 +289,18 @@ function renderRail() {
 
 function renderSkyBand() {
   const meta = VIEW_META[state.tab] || VIEW_META.overview;
-  const storageLabel = state.security?.storage === 'vercel-blob-private' ? 'Vercel Private Blob' : 'تخزين محلي';
+  const storageLabel = state.security?.storage === 'vercel-blob-private' ? 'Vercel Private Blob' : 'سجل محلي محمي';
+  const title = state.tab === 'activity' && !isOwner() ? 'سجل النشاط وحالة الجهاز المعتمد' : meta.title;
   return `<section class="dash-sky-band">
     <div class="dash-breadcrumb">
       <a href="${escapeHtml(portalOptions.publicUrl || '/')}" target="_blank" rel="noreferrer">الفهرس العام</a><span>›</span>
       <span>إدارة النشر</span><span>›</span>
-      <strong>${meta.title}</strong>
+      <strong>${title}</strong>
     </div>
     <div class="dash-page-head">
       <div>
         <p class="overline">${meta.overline}</p>
-        <h1>${meta.title}</h1>
+        <h1>${title}</h1>
         <p class="dash-page-subtitle">${meta.subtitle}</p>
       </div>
       <div class="dash-head-meta">
@@ -439,7 +460,7 @@ function renderOverviewView() {
 
       <section class="dash-panel">
         <div class="dash-panel-head">
-          <h2>سجل التدقيق والأمان الأخير</h2>
+          <h2>سجل التدقيق الأخير</h2>
           <button class="dash-text-link" type="button" data-dash-tab="activity">السجل الكامل ←</button>
         </div>
         <div class="dash-panel-body">
@@ -696,8 +717,8 @@ function renderIdentifiersView() {
         <strong>قائمة المعرّفات والاقتباسات المعتمدة (${formatNumber(state.books.length)})</strong>
       </div>
       <div class="dash-toolbar-group">
-        <a class="dash-btn dash-btn-secondary dash-btn-sm" href="/api/export?format=csv" download="saeed-books-catalog.csv">تصدير CSV</a>
-        <a class="dash-btn dash-btn-primary dash-btn-sm" href="/api/export?format=bibtex" download="saeed-books.bib">تصدير BibTeX</a>
+        <button class="dash-btn dash-btn-secondary dash-btn-sm dash-export-btn" type="button" data-export-fmt="csv" data-export-file="saeed-books-catalog.csv">تصدير CSV</button>
+        <button class="dash-btn dash-btn-primary dash-btn-sm dash-export-btn" type="button" data-export-fmt="bibtex" data-export-file="saeed-books.bib">تصدير BibTeX</button>
       </div>
     </div>
 
@@ -749,6 +770,7 @@ function renderIdentifiersView() {
 }
 
 function renderActivityView() {
+  const ownerMode = isOwner();
   const filteredActivity = state.activity.filter((evt) => {
     if (state.activityFilter === 'visitor') return evt.actor === 'زائر الفهرس';
     if (state.activityFilter === 'admin') return evt.actor !== 'زائر الفهرس';
@@ -756,32 +778,39 @@ function renderActivityView() {
   });
 
   const protections = state.security?.protections || [];
+  const devices = state.security?.devices || [];
+  const invites = state.security?.invites || [];
 
-  return `<div class="dash-toolbar">
-      <div class="dash-toolbar-group">
-        <div class="dash-seg-tabs">
-          ${[
-            ['all', 'كل الأحداث'],
-            ['admin', 'الإدارة والأمان'],
-            ['visitor', 'تفاعلات الزوار'],
-          ]
-            .map(
-              ([val, lbl]) =>
-                `<button type="button" class="dash-seg-tab ${state.activityFilter === val ? 'active' : ''}" data-activity-filter="${val}">${lbl}</button>`
-            )
-            .join('')}
-        </div>
-      </div>
-      <div class="dash-toolbar-group">
-        <button class="dash-btn dash-btn-secondary dash-btn-sm" type="button" id="dash-clear-activity">تصفير سجل التفاعلات</button>
-        <button class="dash-btn dash-btn-danger dash-btn-sm" type="button" id="dash-reset-official">استعادة الكتب التسعة الرسمية</button>
-      </div>
-    </div>
+  return `${
+    ownerMode
+      ? `<div class="dash-toolbar">
+          <div class="dash-toolbar-group">
+            <div class="dash-seg-tabs">
+              ${[
+                ['all', 'كل الأحداث'],
+                ['admin', 'الإدارة والأمان'],
+                ['visitor', 'تفاعلات الزوار'],
+              ]
+                .map(
+                  ([val, lbl]) =>
+                    `<button type="button" class="dash-seg-tab ${state.activityFilter === val ? 'active' : ''}" data-activity-filter="${val}">${lbl}</button>`
+                )
+                .join('')}
+            </div>
+          </div>
+          <div class="dash-toolbar-group">
+            <button class="dash-btn dash-btn-secondary dash-btn-sm" type="button" id="dash-clear-activity">تصفير سجل التفاعلات</button>
+            <button class="dash-btn dash-btn-danger dash-btn-sm" type="button" id="dash-revoke-all">إنهاء جميع الجلسات والأجهزة</button>
+            <button class="dash-btn dash-btn-danger dash-btn-sm" type="button" id="dash-reset-official">استعادة الكتب التسعة الرسمية</button>
+          </div>
+        </div>`
+      : ''
+  }
 
     <div class="dash-grid-2">
       <section class="dash-panel">
         <div class="dash-panel-head">
-          <h2>سجل الأحداث والأمان</h2>
+          <h2>سجل الأحداث</h2>
           <span>${formatNumber(filteredActivity.length)} حدث</span>
         </div>
         <div class="dash-panel-body">
@@ -806,39 +835,106 @@ function renderActivityView() {
       </section>
 
       <div style="display:flex;flex-direction:column;gap:18px">
-        <section class="dash-panel">
-          <div class="dash-panel-head">
-            <h2>مشاركة الدخول للمسؤول (رابط لمرة واحدة)</h2>
-            <span>مشفر ومؤقت</span>
-          </div>
-          <div class="dash-panel-body">
-            <p class="dash-book-cell-sub" style="margin:0 0 12px;line-height:1.6">
-              لإعطاء صلاحية دخول سريعة لمسؤول الجامعة دون مشاركة كلمة المرور الدائمة، أنشئ رابط دعوة مؤقت يُستخدم لمرة واحدة فقط ثم ينتهي تلقائيًا:
-            </p>
-            <form id="dash-invite-form" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-              <input class="dash-input" id="invite-label" type="text" value="دخول مسؤول النشر" placeholder="وصف الدعوة" style="flex:1;min-width:150px">
-              <select class="dash-select" id="invite-ttl">
-                <option value="60">صالح ساعة واحدة</option>
-                <option value="120" selected>صالح ساعتين</option>
-                <option value="1440">صالح 24 ساعة</option>
-              </select>
-              <button class="dash-btn dash-btn-primary dash-btn-sm" type="submit" id="invite-gen-btn">توليد رابط آمن</button>
-            </form>
-            ${
-              state.generatedInvite
-                ? `<div class="dash-invite-box">
-                    <div class="dash-book-cell-sub">انسخ الرابط وأرسله عبر قناة آمنة (صالح حتى ${formatDateTime(state.generatedInvite.expiresAt)}):</div>
-                    <input class="dash-input mono ltr-cell" id="generated-invite-input" readonly value="${escapeHtml(state.generatedInvite.inviteUrl)}" style="width:100%">
-                    <button type="button" class="dash-btn dash-btn-secondary dash-btn-sm" id="copy-generated-invite">نسخ رابط الدخول</button>
-                  </div>`
-                : ''
-            }
-          </div>
-        </section>
+        ${
+          ownerMode
+            ? `<section class="dash-panel">
+                <div class="dash-panel-head">
+                  <h2>توزيع رابط لمرة واحدة لجهاز ومعرف واحد (للمالك فقط)</h2>
+                  <span>حصري للمالك</span>
+                </div>
+                <div class="dash-panel-body">
+                  <p class="dash-book-cell-sub" style="margin:0 0 12px;line-height:1.65">
+                    أنت وحدك تملك إصدار هذا الرابط. عند فتحه من قبل المستلم يُولَّد مفتاح جهاز مشفر غير قابل للتصدير (ECDSA P-256) ويُحرق الرابط فورًا بحيث لا يعمل على أي جهاز أو متصفح آخر.
+                  </p>
+                  <form id="dash-invite-form" class="dash-invite-form">
+                    <input class="dash-input" id="invite-label" type="text" required value="مسؤول جامعة السعيد" placeholder="اسم المستلم أو الجهة">
+                    <input class="dash-input mono ltr-cell" id="invite-pin" type="text" minlength="4" maxlength="24" placeholder="رمز PIN إضافي (اختياري، 4-8 خانات)">
+                    <select class="dash-select" id="invite-ttl">
+                      <option value="30">صالح 30 دقيقة</option>
+                      <option value="120" selected>صالح ساعتين</option>
+                      <option value="1440">صالح 24 ساعة</option>
+                    </select>
+                    <button class="dash-btn dash-btn-primary dash-btn-sm" type="submit" id="invite-gen-btn">توليد رابط مقيد بجهاز واحد</button>
+                  </form>
+                  ${
+                    state.generatedInvite
+                      ? `<div class="dash-invite-box">
+                          <div class="dash-book-cell-sub">
+                            صالح للاستخدام <strong>مرة واحدة فقط</strong> حتى ${formatDateTime(state.generatedInvite.expiresAt)}${state.generatedInvite.requiresPin ? ' (يتطلب رمز PIN الذي أدخلته)' : ''}:
+                          </div>
+                          <input class="dash-input mono ltr-cell" id="generated-invite-input" readonly value="${escapeHtml(state.generatedInvite.inviteUrl)}" style="width:100%">
+                          <button type="button" class="dash-btn dash-btn-secondary dash-btn-sm" id="copy-generated-invite">نسخ الرابط المقيد</button>
+                        </div>`
+                      : ''
+                  }
+                </div>
+              </section>
+
+              <section class="dash-panel">
+                <div class="dash-panel-head">
+                  <h2>الأجهزة المعتمدة والروابط المصدرة</h2>
+                  <span>${formatNumber(devices.filter((d) => !d.revoked).length)} جهاز نشط</span>
+                </div>
+                <div class="dash-panel-body">
+                  ${
+                    devices.length
+                      ? `<div class="dash-device-list">
+                          ${devices
+                            .map(
+                              (d) => `<div class="dash-device-row">
+                                <div>
+                                  <div><strong>${escapeHtml(d.label)}</strong> <span class="dash-code-mono">(${escapeHtml(d.id)})</span></div>
+                                  <div class="dash-book-cell-sub">تفعيل: ${formatDateTime(d.boundAt)} · ${escapeHtml(d.ipMasked)}</div>
+                                </div>
+                                <div>
+                                  ${
+                                    d.revoked
+                                      ? `<span class="dash-mark-miss">تم الإلغاء</span>`
+                                      : `<button type="button" class="dash-btn dash-btn-danger dash-btn-sm" data-revoke-device="${escapeHtml(d.id)}">إلغاء الجهاز فورًا</button>`
+                                  }
+                                </div>
+                              </div>`
+                            )
+                            .join('')}
+                        </div>`
+                      : `<div class="dash-book-cell-sub">لم يتم ربط أي جهاز مستلم حتى الآن.</div>`
+                  }
+                  ${
+                    invites.some((i) => i.status === 'pending')
+                      ? `<div style="margin-top:14px;padding-top:12px;border-top:1px solid #eef2f4">
+                          <div class="dash-book-cell-sub" style="margin-bottom:8px"><strong>روابط معلقة بانتظار التفعيل:</strong></div>
+                          ${invites
+                            .filter((i) => i.status === 'pending')
+                            .map(
+                              (i) => `<div class="dash-device-row">
+                                <div class="dash-book-cell-sub"><strong>${escapeHtml(i.label)}</strong> · ينتهي ${formatDateTime(i.expiresAt)}</div>
+                                <button type="button" class="dash-text-link is-danger" data-revoke-invite="${escapeHtml(i.jti)}">إلغاء الرابط</button>
+                              </div>`
+                            )
+                            .join('')}
+                        </div>`
+                      : ''
+                  }
+                </div>
+              </section>`
+            : `<section class="dash-panel">
+                <div class="dash-panel-head">
+                  <h2>معلومات الجلسة والجهاز المعتمد</h2>
+                  <span>محرر مقيد</span>
+                </div>
+                <div class="dash-panel-body">
+                  <dl class="facts" style="padding:0">
+                    <div><dt>الحساب</dt><dd>${escapeHtml(portalOptions.user)}</dd></div>
+                    <div><dt>معرّف الجهاز المرتبط</dt><dd class="mono ltr-cell">${escapeHtml(portalOptions.deviceId || '—')}</dd></div>
+                    <div><dt>حالة التشفير</dt><dd>مقيد بمفتاح ECDSA P-256 غير قابل للتصدير</dd></div>
+                  </dl>
+                </div>
+              </section>`
+        }
 
         <section class="dash-panel">
           <div class="dash-panel-head">
-            <h2>طبقات الحماية المفعّلة والدعم الفني</h2>
+            <h2>طبقات الحماية والدعم الفني</h2>
             <span>${FUTURE_CODERS.name}</span>
           </div>
           <div class="dash-panel-body">
@@ -918,7 +1014,7 @@ function renderDialogs() {
 
             <div class="dash-field">
               <label for="f-translator">المترجم (إن وجد)</label>
-              <input class="dash-input" id="f-translator" name="translator" value="${escapeHtml(draft.translator || '')}" placeholder="يُترك فارغًا إذا لم يكن مترجمًا">
+              <input class="dash-input" id="f-translator" name="translator" value="${escapeHtml(draft.translator || '')}" placeholder="يُترك فارغًا إذا كان مؤلفًا أصليًا">
             </div>
 
             <div class="dash-field">
@@ -1119,7 +1215,7 @@ function bindCatalogRowEvents() {
       if (!book) return;
       openConfirmDialog({
         title: 'حذف سجل الكتاب',
-        message: `هل تريد حذف «${book.title}»؟ يمكنك دائمًا استعادة الكتب التسعة الرسمية من تبويب الأمان والنشاط، أو الاكتفاء بتغيير الحالة إلى «مسودة».`,
+        message: `هل تريد حذف «${book.title}»؟ يمكنك الاكتفاء بتغيير الحالة إلى «مسودة» بدل الحذف النهائي.`,
         okLabel: 'حذف السجل',
         onConfirm: async () => {
           await deleteBook(book.id);
@@ -1162,6 +1258,17 @@ function bindDashboardEvents() {
   const handleLogout = () => portalOptions.onLogout?.();
   document.getElementById('dash-logout-top')?.addEventListener('click', handleLogout);
   document.getElementById('dash-logout-rail')?.addEventListener('click', handleLogout);
+
+  document.querySelectorAll('.dash-export-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      try {
+        await downloadSecureExport(btn.dataset.exportFmt, btn.dataset.exportFile);
+        showToast('تم تجهيز ملف التصدير وتنزيله.');
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+  });
 
   document.querySelectorAll('[data-dash-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1269,15 +1376,16 @@ function bindMainContentEvents() {
 
   document.getElementById('dash-invite-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const label = document.getElementById('invite-label')?.value.trim() || 'دعوة مسؤول النشر';
+    const label = document.getElementById('invite-label')?.value.trim() || 'مسؤول جامعة السعيد';
+    const pin = document.getElementById('invite-pin')?.value.trim() || '';
     const ttlMinutes = Number(document.getElementById('invite-ttl')?.value || 120);
     const btn = document.getElementById('invite-gen-btn');
     btn.disabled = true;
     try {
-      state.generatedInvite = await createInviteLink({ label, ttlMinutes });
+      state.generatedInvite = await createInviteLink({ label, ttlMinutes, pin });
       await refreshData();
       render();
-      showToast('تم توليد رابط الدخول المؤقت بنجاح.');
+      showToast('تم توليد الرابط المقيد بجهاز واحد بنجاح.');
     } catch (err) {
       showToast(err.message);
     } finally {
@@ -1288,7 +1396,49 @@ function bindMainContentEvents() {
   document.getElementById('copy-generated-invite')?.addEventListener('click', () => {
     const val = document.getElementById('generated-invite-input')?.value || '';
     navigator.clipboard?.writeText(val);
-    showToast('تم نسخ رابط الدخول لمرة واحدة.');
+    showToast('تم نسخ الرابط المقيد.');
+  });
+
+  document.querySelectorAll('[data-revoke-device]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const devId = btn.dataset.revokeDevice;
+      openConfirmDialog({
+        title: 'إلغاء صلاحية الجهاز فورًا',
+        message: `سيتم طرد الجهاز (${devId}) فورًا ولن يتمكن من الدخول إلا برابط دعوة جديد منك. هل تود المتابعة؟`,
+        okLabel: 'إلغاء الجهاز',
+        onConfirm: async () => {
+          await revokeDevice(devId);
+          await refreshData();
+          render();
+          showToast('تم إلغاء صلاحية الجهاز فورًا.');
+        },
+      });
+    });
+  });
+
+  document.querySelectorAll('[data-revoke-invite]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      try {
+        await revokePendingInvite(btn.dataset.revokeInvite);
+        await refreshData();
+        render();
+        showToast('تم إلغاء رابط الدعوة المعلق.');
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+  });
+
+  document.getElementById('dash-revoke-all')?.addEventListener('click', () => {
+    openConfirmDialog({
+      title: 'إنهاء جميع الجلسات والأجهزة',
+      message: 'سيتم إنهاء جميع الجلسات وإلغاء جميع الأجهزة المربوطة فورًا. هل تريد المتابعة؟',
+      okLabel: 'إنهاء الجميع',
+      onConfirm: async () => {
+        await revokeAllSessionsApi();
+        portalOptions.onLogout?.();
+      },
+    });
   });
 
   document.getElementById('dash-clear-activity')?.addEventListener('click', () => {
@@ -1449,7 +1599,7 @@ function bindDialogEvents() {
 
 export async function mountDashboard(container, options = {}) {
   hostEl = container;
-  portalOptions = { user: '', publicUrl: '/', onLogout: null, ...options };
+  portalOptions = { user: '', role: 'owner', deviceId: null, publicUrl: '/', onLogout: null, ...options };
   await refreshData();
   render();
 }

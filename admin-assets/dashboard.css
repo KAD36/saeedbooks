@@ -319,6 +319,11 @@ body.is-dashboard {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
   padding: 7px 10px;
   border-radius: 2px;
   font-size: 12px;
@@ -397,6 +402,41 @@ body.is-dashboard {
   content: '✓ ';
   color: #1f6741;
   font-weight: 700;
+}
+
+.dash-invite-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.dash-invite-form button {
+  grid-column: 1 / -1;
+}
+
+.dash-device-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.dash-device-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #eef2f4;
+  font-size: 12px;
+}
+
+.dash-device-row:last-child {
+  border-bottom: 0;
+}
+
+@media (max-width: 640px) {
+  .dash-invite-form {
+    grid-template-columns: 1fr;
+  }
 }
 
 .dash-fc-contacts {

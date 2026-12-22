@@ -12,8 +12,8 @@ function randomBase32(len = 20) {
 }
 
 const args = process.argv.slice(2);
-const usernameArg = args.find((a) => a.startsWith('--user='))?.split('=')[1] || 'alsaeed-editor';
-const passwordArg = args.find((a) => a.startsWith('--password='))?.split('=')[1] || crypto.randomBytes(14).toString('base64url');
+const usernameArg = args.find((a) => a.startsWith('--user='))?.split('=')[1] || 'alsaeed-owner';
+const passwordArg = args.find((a) => a.startsWith('--password='))?.split('=')[1] || crypto.randomBytes(16).toString('base64url');
 const withTotp = args.includes('--totp');
 const writeLocal = args.includes('--write-local');
 
@@ -21,15 +21,15 @@ const sessionSecret = crypto.randomBytes(32).toString('hex');
 const passwordHash = hashPasswordScrypt(passwordArg);
 const totpSecret = withTotp ? randomBase32(20) : '';
 
-console.log('\n=== Future Coders · إعدادات أمان لوحة إدارة الكتب ===\n');
-console.log(`ADMIN_USERNAME=${usernameArg}`);
-console.log(`ADMIN_PASSWORD=${passwordArg}  (احفظها وأرسلها للمسؤول عبر قناة آمنة، ولا تحفظها في Git)`);
-console.log(`ADMIN_PASSWORD_HASH=${passwordHash}`);
+console.log('\n=== Future Coders · إعدادات أمان المالك الحصري ===\n');
+console.log(`OWNER_USERNAME=${usernameArg}`);
+console.log(`OWNER_PASSWORD=${passwordArg}  (سري للمالك فقط — لا تشاركه ولا تحفظه في Git)`);
+console.log(`OWNER_PASSWORD_HASH=${passwordHash}`);
 console.log(`AUTH_SESSION_SECRET=${sessionSecret}`);
 if (totpSecret) {
-  const label = encodeURIComponent(`AlSaeedBooks:${usernameArg}`);
+  const label = encodeURIComponent(`FutureCoders-AlSaeed:${usernameArg}`);
   const otpauth = `otpauth://totp/${label}?secret=${totpSecret}&issuer=${encodeURIComponent('Future Coders - AlSaeed Books')}`;
-  console.log(`ADMIN_TOTP_SECRET=${totpSecret}`);
+  console.log(`OWNER_TOTP_SECRET=${totpSecret}`);
   console.log(`2FA otpauth URI (للتطبيقات مثل Google/Microsoft Authenticator):\n${otpauth}`);
 }
 
@@ -38,10 +38,10 @@ if (writeLocal) {
   const lines = [
     'APP_MODE=both',
     'ADMIN_PATH=/fc-portal',
-    `ADMIN_USERNAME=${usernameArg}`,
-    `ADMIN_PASSWORD_HASH=${passwordHash}`,
+    `OWNER_USERNAME=${usernameArg}`,
+    `OWNER_PASSWORD_HASH=${passwordHash}`,
     `AUTH_SESSION_SECRET=${sessionSecret}`,
-    totpSecret ? `ADMIN_TOTP_SECRET=${totpSecret}` : '# ADMIN_TOTP_SECRET=',
+    totpSecret ? `OWNER_TOTP_SECRET=${totpSecret}` : '# OWNER_TOTP_SECRET=',
   ];
   fs.writeFileSync(envLocalPath, lines.join('\n') + '\n', 'utf8');
   console.log(`\nتمت كتابة ملف .env.local المحلي للتجربة بنجاح (${envLocalPath}).`);

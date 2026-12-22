@@ -1,18 +1,20 @@
 import {
   LOGO_URL,
   escapeHtml,
+  getAuthChallenge,
   getAuthSession,
   loginWithCredentials,
   loginWithInviteToken,
   logoutSession,
   renderFutureCodersDarkFooterSignature,
-  setCsrfToken,
+  setAuthContext,
 } from '/portal-assets/admin-api.js';
 
 const appEl = document.getElementById('portal-app');
 
-function renderLoginShell({ configured, totpRequired, inviteToken, errorMsg = '' }) {
+function renderLoginShell({ configured, totpRequired, inviteToken, inviteMeta, errorMsg = '' }) {
   const hasInvite = Boolean(inviteToken);
+  const requiresPin = Boolean(inviteMeta?.requiresPin);
   return `<div class="auth-shell">
     <div class="topline"></div>
     <header class="auth-header">
@@ -24,20 +26,20 @@ function renderLoginShell({ configured, totpRequired, inviteToken, errorMsg = ''
 
     <main class="auth-main">
       <section class="auth-card">
-        <p class="auth-overline">وصول مصرح للمسؤولين فقط</p>
-        <h1>${hasInvite ? 'تأكيد الدخول عبر رابط الدعوة' : 'تسجيل الدخول إلى إدارة الكتب'}</h1>
+        <p class="auth-overline">${hasInvite ? 'دعوة دخول مقيدة بجهاز واحد' : 'وصول مخصص للمالك · Future Coders'}</p>
+        <h1>${hasInvite ? 'ربط الجهاز وتفعيل الدخول' : 'تسجيل الدخول إلى إدارة الكتب'}</h1>
         <p class="auth-sub">
           ${
             hasInvite
-              ? 'هذا الرابط مشفّر ومخصص لدخول لمرة واحدة فقط. اضغط الزر أدناه لتفعيل جلستك الآمنة.'
-              : 'أدخل بيانات حساب إدارة النشر للوصول إلى تحرير السجلات وحالة الكتب.'
+              ? `دعوة مخصصة لـ <strong>${escapeHtml(inviteMeta?.label || 'المسؤول المعتمد')}</strong>. عند التفعيل، يُقفل هذا الرابط نهائيًا على هذا الجهاز والمتصفح فقط ولا يعمل على أي جهاز آخر.`
+              : 'أدخل بيانات حساب المالك للتحكم في الفهرس وإصدار روابط الدخول المقيدة.'
           }
         </p>
 
         ${
           !configured && !hasInvite
             ? `<div class="auth-info" style="margin-bottom:14px">
-                <strong>تنبيه إعداد الخادم:</strong> لم يتم ضبط متغيرات المصادقة (<code>ADMIN_USERNAME</code> و<code>ADMIN_PASSWORD_HASH</code> و<code>AUTH_SESSION_SECRET</code>) على البيئة الحالية بعد.
+                <strong>تنبيه إعداد الخادم:</strong> لم يتم ضبط متغيرات المصادقة على البيئة الحالية بعد.
               </div>`
             : ''
         }
@@ -47,13 +49,21 @@ function renderLoginShell({ configured, totpRequired, inviteToken, errorMsg = ''
         ${
           hasInvite
             ? `<form id="invite-login-form" class="auth-form">
-                <button type="submit" class="btn btn-primary auth-submit" id="invite-submit-btn">دخول آمن إلى لوحة الإدارة</button>
-                <button type="button" class="btn btn-light" id="switch-password-login">أو تسجيل الدخول بكلمة المرور</button>
+                ${
+                  requiresPin
+                    ? `<div class="auth-field">
+                        <label for="invite-pin">رمز التفعيل الإضافي (PIN)</label>
+                        <input id="invite-pin" name="pin" type="password" required autocomplete="one-time-code" class="mono" placeholder="أدخل رمز التفعيل المرسل لك">
+                      </div>`
+                    : ''
+                }
+                <button type="submit" class="btn btn-primary auth-submit" id="invite-submit-btn">تفعيل وربط هذا الجهاز نهائيًا</button>
+                <button type="button" class="btn btn-light" id="switch-password-login">دخول المالك بكلمة المرور</button>
               </form>`
             : `<form id="password-login-form" class="auth-form" autocomplete="on">
                 <div class="auth-field">
-                  <label for="login-username">اسم المستخدم</label>
-                  <input id="login-username" name="username" type="text" required autocomplete="username" placeholder="alsaeed-editor">
+                  <label for="login-username">اسم المستخدم (المالك)</label>
+                  <input id="login-username" name="username" type="text" required autocomplete="username" placeholder="alsaeed-owner">
                 </div>
                 <div class="auth-field">
                   <label for="login-password">كلمة المرور</label>
@@ -76,9 +86,9 @@ function renderLoginShell({ configured, totpRequired, inviteToken, errorMsg = ''
         }
 
         <ul class="auth-security-list">
-          <li>جلسة مشفّرة (HttpOnly + SameSite=Strict + CSRF)</li>
-          <li>حماية تلقائية ضد محاولات التخمين (5 محاولات كحد أقصى)</li>
-          <li>قاعدة بيانات معزولة لا تقبل التعديل إلا بعد التحقق</li>
+          <li>ربط الجهاز بمفتاح تشفير ECDSA P-256 غير قابل للتصدير</li>
+          <li>حرق فوري للرابط بعد أول استخدام مع قفل منع التكرار</li>
+          <li>جلسة محصنة (HttpOnly + SameSite=Strict + CSRF + 2FA)</li>
         </ul>
       </section>
     </main>
@@ -107,33 +117,50 @@ async function bootPortal() {
   const sessionInfo = await getAuthSession();
 
   if (sessionInfo.authenticated && sessionInfo.csrfToken) {
-    setCsrfToken(sessionInfo.csrfToken);
+    setAuthContext({ csrfToken: sessionInfo.csrfToken, role: sessionInfo.role || 'owner' });
     if (inviteToken) {
       url.searchParams.delete('invite');
       history.replaceState({}, '', url.pathname + url.search);
     }
     document.body.classList.add('is-dashboard');
     ensureDashboardCssLoaded();
-    const { mountDashboard } = await import('/portal-assets/dashboard.js');
-    await mountDashboard(appEl, {
-      user: sessionInfo.user,
-      publicUrl: sessionInfo.publicUrl || '/',
-      onLogout: async () => {
-        await logoutSession();
+    try {
+      const { mountDashboard } = await import('/portal-assets/dashboard.js');
+      await mountDashboard(appEl, {
+        user: sessionInfo.user,
+        role: sessionInfo.role || 'owner',
+        deviceId: sessionInfo.deviceId || null,
+        publicUrl: sessionInfo.publicUrl || '/',
+        onLogout: async () => {
+          await logoutSession();
+          document.body.classList.remove('is-dashboard');
+          location.reload();
+        },
+      });
+      return;
+    } catch (err) {
+      // e.g., if device key was wiped or device revoked (401)
+      if (err?.status === 401 || /مفتاح|مصرح|إلغاء/.test(err?.message || '')) {
+        await logoutSession().catch(() => {});
         document.body.classList.remove('is-dashboard');
-        location.reload();
-      },
-    });
-    return;
+      } else {
+        throw err;
+      }
+    }
   }
 
   document.body.classList.remove('is-dashboard');
+  let challengeData = { challenge: '', inviteMeta: null };
+  if (inviteToken) {
+    challengeData = await getAuthChallenge(inviteToken).catch(() => ({ challenge: '', inviteMeta: null }));
+  }
 
   const drawLogin = (errorMsg = '') => {
     appEl.innerHTML = renderLoginShell({
       configured: sessionInfo.configured,
       totpRequired: sessionInfo.totpRequired,
       inviteToken,
+      inviteMeta: challengeData.inviteMeta,
       errorMsg,
     });
 
@@ -147,15 +174,26 @@ async function bootPortal() {
     document.getElementById('invite-login-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('invite-submit-btn');
+      const pinVal = document.getElementById('invite-pin')?.value.trim() || '';
       btn.disabled = true;
-      btn.textContent = 'جارٍ التحقق من الرابط...';
+      btn.textContent = 'جارٍ توليد مفتاح الجهاز وتفعيل الجلسة...';
       try {
-        await loginWithInviteToken(inviteToken);
+        if (!challengeData.challenge) {
+          challengeData = await getAuthChallenge(inviteToken);
+        }
+        await loginWithInviteToken({
+          token: inviteToken,
+          pin: pinVal,
+          challenge: challengeData.challenge,
+        });
         url.searchParams.delete('invite');
         history.replaceState({}, '', url.pathname + url.search);
         await bootPortal();
       } catch (err) {
-        inviteToken = '';
+        challengeData = await getAuthChallenge(inviteToken).catch(() => ({ challenge: '', inviteMeta: null }));
+        if (!/PIN|التفعيل/.test(err.message)) {
+          inviteToken = '';
+        }
         drawLogin(err.message);
       }
     });

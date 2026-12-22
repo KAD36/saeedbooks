@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { createInviteToken } from '../lib/security.js';
+import { createSingleUseInvite } from '../lib/security.js';
 
 function loadEnvLocalIfMissing() {
   const envPath = path.join(process.cwd(), '.env.local');
@@ -20,16 +20,25 @@ loadEnvLocalIfMissing();
 
 const args = process.argv.slice(2);
 const baseUrl = (args.find((a) => a.startsWith('--url='))?.split('=')[1] || 'http://localhost:3001/fc-portal').replace(/\/+$/, '');
-const label = args.find((a) => a.startsWith('--label='))?.split('=')[1] || 'دخول مسؤول جامعة السعيد';
+const label = args.find((a) => a.startsWith('--label='))?.split('=')[1] || 'مسؤول جامعة السعيد';
 const ttlMinutes = Number(args.find((a) => a.startsWith('--minutes='))?.split('=')[1] || 120);
+const pin = args.find((a) => a.startsWith('--pin='))?.split('=')[1] || '';
 
 if (!(process.env.AUTH_SESSION_SECRET || '').trim() || process.env.AUTH_SESSION_SECRET.trim().length < 32) {
   console.error('Error: AUTH_SESSION_SECRET must be set (>= 32 chars) in environment or .env.local.');
   process.exit(1);
 }
 
-const { token, expiresAt } = createInviteToken({ label, ttlMinutes });
-console.log('\n=== رابط دخول مؤقت لمرة واحدة ===');
-console.log(`الوصف: ${label}`);
+const { token, expiresAt, requiresPin } = await createSingleUseInvite({
+  label,
+  ttlMinutes,
+  pin,
+  actor: 'owner-cli',
+  persist: true,
+});
+
+console.log('\n=== رابط دخول مؤقت مقيد بجهاز واحد (للمالك فقط) ===');
+console.log(`المستلم: ${label}`);
+console.log(`يتطلب رمز PIN: ${requiresPin ? 'نعم' : 'لا'}`);
 console.log(`صالح حتى: ${expiresAt}`);
 console.log(`\n${baseUrl}?invite=${encodeURIComponent(token)}\n`);

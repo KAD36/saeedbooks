@@ -4,7 +4,7 @@
   "outputDirectory": "dist",
   "functions": {
     "api/*.js": {
-      "includeFiles": "{admin-assets/**,src/**}"
+      "includeFiles": "{admin-assets,src}/**"
     }
   },
   "headers": [

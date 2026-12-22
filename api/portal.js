@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { verifyRequestSession } from '../lib/security.js';
+import { verifyAuthorizedSession } from '../lib/security.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const root = path.resolve(path.dirname(__filename), '..');
@@ -10,6 +10,7 @@ const adminDir = path.join(root, 'admin-assets');
 const ASSET_MAP = {
   'portal.js': { file: 'portal.js', mime: 'text/javascript; charset=utf-8', protected: false },
   'portal.css': { file: 'portal.css', mime: 'text/css; charset=utf-8', protected: false },
+  'device-crypto.js': { file: 'device-crypto.js', mime: 'text/javascript; charset=utf-8', protected: false },
   'admin-api.js': { file: 'admin-api.js', mime: 'text/javascript; charset=utf-8', protected: false },
   'catalog-api.js': { file: 'catalog-api.js', mime: 'text/javascript; charset=utf-8', protected: false, fromSrc: true },
   'dashboard.js': { file: 'dashboard.js', mime: 'text/javascript; charset=utf-8', protected: true },
@@ -41,8 +42,8 @@ export async function handlePortalWebRequest(request) {
       return new Response('Not Found', { status: 404, headers: SECURITY_HEADERS });
     }
     if (meta.protected) {
-      const session = verifyRequestSession(request);
-      if (!session) {
+      const check = await verifyAuthorizedSession(request, { requireDeviceProof: false });
+      if (!check.ok) {
         return new Response('Unauthorized', { status: 401, headers: SECURITY_HEADERS });
       }
     }

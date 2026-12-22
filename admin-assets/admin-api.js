@@ -10,6 +10,10 @@ import {
   splitKeywords,
   splitPeople,
 } from '/portal-assets/catalog-api.js';
+import {
+  buildDeviceProofHeader,
+  signChallengeForInvite,
+} from '/portal-assets/device-crypto.js';
 
 export {
   FUTURE_CODERS,
@@ -31,9 +35,11 @@ export const STATUS_LABELS = {
 };
 
 let currentCsrfToken = '';
+let currentRole = 'owner';
 
-export function setCsrfToken(token) {
-  currentCsrfToken = String(token || '');
+export function setAuthContext({ csrfToken = '', role = 'owner' } = {}) {
+  currentCsrfToken = String(csrfToken || '');
+  currentRole = String(role || 'owner');
 }
 
 export function formatNumber(num) {
@@ -53,11 +59,22 @@ export function formatDateTime(iso) {
   }).format(d);
 }
 
-async function apiJson(url, options = {}) {
-  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
-  if (currentCsrfToken && options.method && options.method !== 'GET') {
+async function buildSecureHeaders(method, pathForProof, extraHeaders = {}, { sendJson = true } = {}) {
+  const headers = { ...extraHeaders };
+  if (sendJson) headers['Content-Type'] = 'application/json';
+  if (currentCsrfToken && method !== 'GET' && method !== 'HEAD') {
     headers['X-CSRF-Token'] = currentCsrfToken;
   }
+  if (currentRole === 'operator') {
+    headers['X-Device-Proof'] = await buildDeviceProofHeader(method, pathForProof);
+  }
+  return headers;
+}
+
+async function apiJson(url, options = {}) {
+  const method = (options.method || 'GET').toUpperCase();
+  const parsedUrl = new URL(url, location.origin);
+  const headers = await buildSecureHeaders(method, parsedUrl.pathname, options.headers || {});
   const res = await fetch(url, {
     credentials: 'same-origin',
     ...options,
@@ -72,6 +89,25 @@ async function apiJson(url, options = {}) {
   return data;
 }
 
+export async function downloadSecureExport(format, filename) {
+  const url = `/api/export?format=${encodeURIComponent(format)}`;
+  const headers = await buildSecureHeaders('GET', '/api/export', {}, { sendJson: false });
+  const res = await fetch(url, { credentials: 'same-origin', headers, cache: 'no-store' });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || 'تعذر تنزيل الملف.');
+  }
+  const blob = await res.blob();
+  const objUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = objUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(objUrl), 2000);
+}
+
 export async function loadAdminCatalog({ status = 'all', q = '' } = {}) {
   const params = new URLSearchParams();
   if (status) params.set('status', status);
@@ -84,34 +120,58 @@ export async function getAuthSession() {
   return apiJson('/api/auth/session', { cache: 'no-store' });
 }
 
+export async function getAuthChallenge(inviteToken = '') {
+  const q = inviteToken ? `?invite=${encodeURIComponent(inviteToken)}` : '';
+  return apiJson(`/api/auth/challenge${q}`, { cache: 'no-store' });
+}
+
 export async function loginWithCredentials({ username, password, totp, website }) {
   const res = await apiJson('/api/auth/login', {
     method: 'POST',
     body: JSON.stringify({ username, password, totp, website }),
   });
-  if (res.csrfToken) setCsrfToken(res.csrfToken);
+  setAuthContext({ csrfToken: res.csrfToken, role: res.role });
   return res;
 }
 
-export async function loginWithInviteToken(token) {
+export async function loginWithInviteToken({ token, pin, challenge }) {
+  const { publicKeyJwk, signature } = await signChallengeForInvite(challenge, token);
   const res = await apiJson('/api/auth/token-login', {
     method: 'POST',
-    body: JSON.stringify({ token }),
+    body: JSON.stringify({ token, pin, challenge, publicKeyJwk, signature }),
   });
-  if (res.csrfToken) setCsrfToken(res.csrfToken);
+  setAuthContext({ csrfToken: res.csrfToken, role: res.role });
   return res;
 }
 
 export async function logoutSession() {
   await apiJson('/api/auth/logout', { method: 'POST', body: '{}' });
-  setCsrfToken('');
+  setAuthContext({ csrfToken: '', role: '' });
 }
 
-export async function createInviteLink({ label, ttlMinutes }) {
+export async function createInviteLink({ label, ttlMinutes, pin }) {
   return apiJson('/api/auth/invite', {
     method: 'POST',
-    body: JSON.stringify({ label, ttlMinutes }),
+    body: JSON.stringify({ label, ttlMinutes, pin }),
   });
+}
+
+export async function revokeDevice(deviceId) {
+  return apiJson(`/api/auth/devices/${encodeURIComponent(deviceId)}/revoke`, {
+    method: 'POST',
+    body: '{}',
+  });
+}
+
+export async function revokePendingInvite(jti) {
+  return apiJson(`/api/auth/invites/${encodeURIComponent(jti)}/revoke`, {
+    method: 'POST',
+    body: '{}',
+  });
+}
+
+export async function revokeAllSessionsApi() {
+  return apiJson('/api/auth/revoke-all', { method: 'POST', body: '{}' });
 }
 
 export async function getSecuritySummary() {
