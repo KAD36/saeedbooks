@@ -1,0 +1,11 @@
+/node_modules/
+/dist/
+/data/
+/public/covers/uploads/
+.env
+.env.*
+!.env.example
+/.vercel/
+*.log
+.DS_Store
+Thumbs.db

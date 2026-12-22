@@ -1,0 +1,19 @@
+{
+  "name": "saeedbooks",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "npm@10.9.2",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "build": "node scripts/build.mjs",
+    "setup:security": "node scripts/security-setup.mjs",
+    "create:invite": "node scripts/create-invite.mjs"
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.3.0"
+  }
+}
