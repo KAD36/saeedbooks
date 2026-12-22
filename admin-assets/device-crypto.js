@@ -109,10 +109,21 @@ export async function signChallengeForInvite(challenge, inviteToken) {
   };
 }
 
-export async function buildDeviceProofHeader(method, pathname) {
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text || '')));
+  const bytes = new Uint8Array(buf);
+  let hex = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    hex += bytes[i].toString(16).padStart(2, '0');
+  }
+  return hex;
+}
+
+export async function buildDeviceProofHeader(method, pathname, bodyText = '') {
   const ts = String(Date.now());
   const nonce = randomNonce();
-  const payload = `${String(method).toUpperCase()}:${pathname}:${ts}:${nonce}`;
+  const bodyHash = await sha256Hex(bodyText);
+  const payload = `${String(method).toUpperCase()}:${pathname}:${ts}:${nonce}:${bodyHash}`;
   const sig = await signWithDeviceKey(payload);
   return `${ts}.${nonce}.${sig}`;
 }

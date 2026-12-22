@@ -88,6 +88,9 @@ const server = http.createServer(async (req, res) => {
     // Security headers for local preview parity
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
 
     if (clean === '/robots.txt') {

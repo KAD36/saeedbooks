@@ -59,14 +59,14 @@ export function formatDateTime(iso) {
   }).format(d);
 }
 
-async function buildSecureHeaders(method, pathForProof, extraHeaders = {}, { sendJson = true } = {}) {
+async function buildSecureHeaders(method, pathForProof, extraHeaders = {}, { sendJson = true, bodyText = '' } = {}) {
   const headers = { ...extraHeaders };
   if (sendJson) headers['Content-Type'] = 'application/json';
   if (currentCsrfToken && method !== 'GET' && method !== 'HEAD') {
     headers['X-CSRF-Token'] = currentCsrfToken;
   }
   if (currentRole === 'operator') {
-    headers['X-Device-Proof'] = await buildDeviceProofHeader(method, pathForProof);
+    headers['X-Device-Proof'] = await buildDeviceProofHeader(method, pathForProof, bodyText);
   }
   return headers;
 }
@@ -74,7 +74,8 @@ async function buildSecureHeaders(method, pathForProof, extraHeaders = {}, { sen
 async function apiJson(url, options = {}) {
   const method = (options.method || 'GET').toUpperCase();
   const parsedUrl = new URL(url, location.origin);
-  const headers = await buildSecureHeaders(method, parsedUrl.pathname, options.headers || {});
+  const bodyText = typeof options.body === 'string' ? options.body : '';
+  const headers = await buildSecureHeaders(method, parsedUrl.pathname, options.headers || {}, { bodyText });
   const res = await fetch(url, {
     credentials: 'same-origin',
     ...options,
