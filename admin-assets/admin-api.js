@@ -50,7 +50,7 @@ export function formatDateTime(iso) {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
-  return new Intl.DateTimeFormat('ar-YE', {
+  return new Intl.DateTimeFormat('ar-YE-u-nu-latn', {
     year: 'numeric',
     month: 'short',
     day: 'numeric',

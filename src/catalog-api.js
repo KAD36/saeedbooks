@@ -49,7 +49,70 @@ export function parsePageCount(pagesStr) {
 }
 
 export function formatCitation(book) {
-  return `${book.authors}. (${book.year}). ${book.title}. دار جامعة السعيد للطباعة والنشر.`;
+  return `${book.authors}. (${book.year}). ${book.title}${book.edition ? ` (ط. ${book.edition})` : ''}. تعز: دار جامعة السعيد للطباعة والنشر.${book.doi ? ` https://doi.org/${book.doi}` : ''}`;
+}
+
+export function formatCitationByStyle(book, style = 'apa') {
+  const mode = String(style || 'apa').toLowerCase();
+  const translatorPart = book.translator ? `، ترجمة: ${book.translator}` : '';
+  const doiUrl = book.doi ? `https://doi.org/${book.doi}` : '';
+  const key = String(book.recordCode || book.id || 'spph-book').replace(/[^a-zA-Z0-9_-]/g, '');
+
+  if (mode === 'mla') {
+    return `${book.authors}. ${book.title}${translatorPart ? `. ${translatorPart}` : ''}. ${book.edition || 'الأولى'}، دار جامعة السعيد للطباعة والنشر، ${book.year}.${doiUrl ? ` ${doiUrl}.` : ''}`;
+  }
+  if (mode === 'chicago') {
+    return `${book.authors}. ${book.title}. ${book.edition ? `الطبعة ${book.edition}. ` : ''}${translatorPart ? `${book.translator} (مترجم). ` : ''}تعز: دار جامعة السعيد للطباعة والنشر، ${book.year}.${doiUrl ? ` ${doiUrl}.` : ''}`;
+  }
+  if (mode === 'bibtex') {
+    return [
+      `@book{${key},`,
+      `  title     = {${book.title}},`,
+      `  author    = {${book.authors}},`,
+      book.translator ? `  translator = {${book.translator}},` : null,
+      `  year      = {${book.year}},`,
+      `  publisher = {دار جامعة السعيد للطباعة والنشر},`,
+      `  address   = {تعز، الجمهورية اليمنية},`,
+      book.edition ? `  edition   = {${book.edition}},` : null,
+      book.language ? `  language  = {${book.language}},` : null,
+      book.doi ? `  doi       = {${book.doi}},` : null,
+      book.issn ? `  issn      = {${book.issn}},` : null,
+      `}`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }
+  if (mode === 'ris') {
+    const authorsList = splitPeople(book.authors);
+    return [
+      'TY  - BOOK',
+      `TI  - ${book.title}`,
+      ...authorsList.map((a) => `AU  - ${a}`),
+      `PY  - ${book.year}`,
+      'PB  - دار جامعة السعيد للطباعة والنشر',
+      'CY  - Taiz, Yemen',
+      book.edition ? `ET  - ${book.edition}` : null,
+      book.doi ? `DO  - ${book.doi}` : null,
+      book.issn ? `SN  - ${book.issn}` : null,
+      book.keywords ? `KW  - ${book.keywords}` : null,
+      'ER  - ',
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }
+  return formatCitation(book);
+}
+
+export function downloadTextFile(filename, content, mimeType = 'text/plain;charset=utf-8') {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function renderFutureCodersDarkFooterSignature() {

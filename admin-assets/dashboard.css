@@ -97,7 +97,8 @@ body.is-dashboard {
 
 .dash-context-title span {
   font-size: 11px;
-  color: var(--muted);
+  font-weight: 600;
+  color: var(--secondary);
   white-space: nowrap;
 }
 
@@ -135,7 +136,7 @@ body.is-dashboard {
   outline: 0;
   background: transparent;
   width: 100%;
-  font: 12px 'Tajawal', Arial, sans-serif;
+  font: 500 13px 'Tajawal', 'Tajawal-Local', Arial, sans-serif;
   color: var(--ink);
 }
 
@@ -146,8 +147,8 @@ body.is-dashboard {
   gap: 6px;
   height: 38px;
   padding: 0 15px;
-  border-radius: 2px;
-  font: 600 12px 'Tajawal', Arial, sans-serif;
+  border-radius: 3px;
+  font: 700 12px 'Tajawal', 'Tajawal-Local', Arial, sans-serif;
   cursor: pointer;
   border: 1px solid transparent;
   white-space: nowrap;
@@ -471,8 +472,8 @@ body.is-dashboard {
 
 /* Sky Institutional Header Band (Mirrors .catalog-hero on Public Site) */
 .dash-sky-band {
-  background: var(--sky);
-  border-bottom: 1px solid #d5e2e8;
+  background: linear-gradient(180deg, #f4f8fb 0%, #e9f1f6 100%);
+  border-bottom: 1px solid var(--line);
   padding: 16px 28px 20px;
 }
 
@@ -480,18 +481,20 @@ body.is-dashboard {
   display: flex;
   gap: 8px;
   align-items: center;
-  color: #6f818b;
-  font-size: 11px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
   margin-bottom: 10px;
 }
 
 .dash-breadcrumb a {
   color: var(--navy);
+  font-weight: 700;
 }
 
 .dash-breadcrumb strong {
-  color: #3f5561;
-  font-weight: 600;
+  color: var(--ink);
+  font-weight: 700;
 }
 
 .dash-page-head {
@@ -508,6 +511,7 @@ body.is-dashboard {
 .dash-page-head h1 {
   margin: 0;
   font-size: clamp(22px, 2.4vw, 28px);
+  font-weight: 800;
   color: var(--deep);
   line-height: 1.25;
   text-wrap: balance;
@@ -516,7 +520,8 @@ body.is-dashboard {
 .dash-page-subtitle {
   margin: 4px 0 0;
   font-size: 13px;
-  color: #5b6f7a;
+  font-weight: 500;
+  color: var(--secondary);
 }
 
 .dash-head-meta {
@@ -527,8 +532,9 @@ body.is-dashboard {
 }
 
 .dash-timestamp {
-  font-size: 11px;
-  color: #586c77;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--secondary);
 }
 
 .dash-main {
@@ -556,15 +562,15 @@ body.is-dashboard {
 }
 
 .dash-summary-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  color: #5b6f7a;
+  color: var(--secondary);
   margin-bottom: 6px;
 }
 
 .dash-summary-value {
   font-size: 27px;
-  font-weight: 700;
+  font-weight: 800;
   color: var(--deep);
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
@@ -573,6 +579,7 @@ body.is-dashboard {
 .dash-summary-sub {
   margin-top: 5px;
   font-size: 11px;
+  font-weight: 600;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -791,17 +798,20 @@ body.is-dashboard {
 }
 
 .dash-mini-cover {
-  width: 28px;
-  height: 40px;
-  object-fit: cover;
-  border: 1px solid var(--line);
-  background: #edf2f5;
+  width: 34px;
+  height: 48px;
+  object-fit: contain;
+  padding: 2px;
+  border: 1px solid #bdcdd7;
+  background: #ffffff;
+  box-shadow: inset -2px 0 0 rgba(4, 36, 62, 0.08);
   flex-shrink: 0;
 }
 
 .dash-engage-stats {
-  font-size: 11px;
-  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--secondary);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -891,18 +901,20 @@ body.is-dashboard {
 }
 
 .dash-table th {
-  background: #f7f9fa;
-  color: #4c616d;
-  font-weight: 700;
-  font-size: 11px;
+  background: #f3f7fa;
+  color: var(--deep);
+  font-weight: 800;
+  font-size: 12px;
   padding: 11px 14px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 2px solid var(--line);
   white-space: nowrap;
 }
 
 .dash-table td {
   padding: 12px 14px;
-  border-bottom: 1px solid #eef2f4;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--ink);
+  font-weight: 500;
   vertical-align: middle;
 }
 
@@ -922,11 +934,13 @@ body.is-dashboard {
 }
 
 .dash-thumb {
-  width: 40px;
-  height: 56px;
-  object-fit: cover;
-  border: 1px solid var(--line);
-  background: #e9eff2;
+  width: 44px;
+  height: 62px;
+  object-fit: contain;
+  padding: 2px;
+  border: 1px solid #b9cad5;
+  background: #ffffff;
+  box-shadow: inset -2px 0 0 rgba(4, 36, 62, 0.08), 0 3px 8px rgba(4, 36, 62, 0.08);
   flex-shrink: 0;
 }
 
@@ -935,15 +949,16 @@ body.is-dashboard {
 }
 
 .dash-book-cell-title {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 800;
   color: var(--deep);
   margin: 2px 0;
 }
 
 .dash-book-cell-sub {
-  font-size: 11px;
-  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--secondary);
 }
 
 .dash-status-select {
@@ -1187,11 +1202,13 @@ body.is-dashboard {
 }
 
 .dash-cover-preview {
-  width: 72px;
-  height: 102px;
-  object-fit: cover;
-  border: 1px solid var(--line);
-  background: #edf2f5;
+  width: 78px;
+  height: 110px;
+  object-fit: contain;
+  padding: 3px;
+  border: 1px solid #b9cad5;
+  background: #ffffff;
+  box-shadow: inset -3px 0 0 rgba(4, 36, 62, 0.08);
   flex-shrink: 0;
 }
 
