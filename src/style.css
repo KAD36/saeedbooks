@@ -967,9 +967,14 @@ select {
   padding-top: 20px;
   border-top: 1px solid var(--rule);
   animation: cardReveal 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(min(var(--stagger, 0), 5) * 24ms);
   transition: border-color 0.25s ease, transform 0.25s ease;
 }
+
+.book-entry:nth-child(2) { animation-delay: 24ms; }
+.book-entry:nth-child(3) { animation-delay: 48ms; }
+.book-entry:nth-child(4) { animation-delay: 72ms; }
+.book-entry:nth-child(5) { animation-delay: 96ms; }
+.book-entry:nth-child(n + 6) { animation-delay: 120ms; }
 
 .book-entry:hover {
   border-top-color: var(--navy);
@@ -1127,9 +1132,14 @@ select {
 
 .bib-table tbody tr {
   animation: cardReveal 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(min(var(--stagger, 0), 8) * 32ms);
   transition: background-color 0.2s ease;
 }
+
+.bib-table tbody tr:nth-child(2) { animation-delay: 32ms; }
+.bib-table tbody tr:nth-child(3) { animation-delay: 64ms; }
+.bib-table tbody tr:nth-child(4) { animation-delay: 96ms; }
+.bib-table tbody tr:nth-child(5) { animation-delay: 128ms; }
+.bib-table tbody tr:nth-child(n + 6) { animation-delay: 160ms; }
 
 .bib-table tbody tr:hover {
   background: #f5f9fc;
@@ -2148,4 +2158,17 @@ dialog.editorial-dialog::backdrop {
   .footer-grid > div:first-child {
     grid-column: auto;
   }
+}
+
+.fact-topic-link {
+  color: var(--navy);
+  text-decoration: underline;
+}
+
+.quickview-cite-box {
+  font-size: 13px;
+}
+
+.mt-0 {
+  margin-top: 0;
 }

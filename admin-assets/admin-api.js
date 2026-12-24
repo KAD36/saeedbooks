@@ -4,6 +4,7 @@ import {
   OFFICIAL_URL,
   escapeHtml,
   formatCitation,
+  isSafeClientCoverUrl,
   parsePageCount,
   renderFutureCodersDarkFooterSignature,
   resolvePdfUrl,
@@ -21,6 +22,7 @@ export {
   OFFICIAL_URL,
   escapeHtml,
   formatCitation,
+  isSafeClientCoverUrl,
   parsePageCount,
   renderFutureCodersDarkFooterSignature,
   resolvePdfUrl,
@@ -75,7 +77,8 @@ async function apiJson(url, options = {}) {
   const method = (options.method || 'GET').toUpperCase();
   const parsedUrl = new URL(url, location.origin);
   const bodyText = typeof options.body === 'string' ? options.body : '';
-  const headers = await buildSecureHeaders(method, parsedUrl.pathname, options.headers || {}, { bodyText });
+  const canonicalPath = `${parsedUrl.pathname}${parsedUrl.search}`;
+  const headers = await buildSecureHeaders(method, canonicalPath, options.headers || {}, { bodyText });
   const res = await fetch(url, {
     credentials: 'same-origin',
     ...options,
@@ -92,7 +95,7 @@ async function apiJson(url, options = {}) {
 
 export async function downloadSecureExport(format, filename) {
   const url = `/api/export?format=${encodeURIComponent(format)}`;
-  const headers = await buildSecureHeaders('GET', '/api/export', {}, { sendJson: false });
+  const headers = await buildSecureHeaders('GET', url, {}, { sendJson: false });
   const res = await fetch(url, { credentials: 'same-origin', headers, cache: 'no-store' });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
@@ -149,8 +152,11 @@ export async function loginWithInviteToken({ token, pin, challenge }) {
 }
 
 export async function logoutSession() {
-  await apiJson('/api/auth/logout', { method: 'POST', body: '{}' });
-  setAuthContext({ csrfToken: '', role: '' });
+  try {
+    await apiJson('/api/auth/logout', { method: 'POST', body: '{}' });
+  } finally {
+    setAuthContext({ csrfToken: '', role: '' });
+  }
 }
 
 export async function createInviteLink({ label, ttlMinutes, pin }) {

@@ -58,11 +58,46 @@ export function coverThumbMeta(coverPath) {
   };
 }
 
+const ALLOWED_PDF_HOSTS = new Set(['alsaeeduni.edu.ye', 'www.alsaeeduni.edu.ye', 'books.futurecodehq.com']);
+
+export function isSafeClientCoverUrl(cover) {
+  const raw = String(cover || '').trim();
+  if (!raw || raw.includes('..') || raw.includes('\\') || /\s/.test(raw) || raw.startsWith('//')) return false;
+  return (
+    /^\/covers\/[a-zA-Z0-9._-]+$/.test(raw) ||
+    /^\/api\/covers\/[a-zA-Z0-9._-]+$/.test(raw) ||
+    /^[a-zA-Z0-9][a-zA-Z0-9._-]*\.(png|jpe?g|webp)$/i.test(raw)
+  );
+}
+
 export function resolvePdfUrl(pdf) {
   const raw = String(pdf || '').trim();
-  if (!raw) return '';
-  if (/^https?:\/\//i.test(raw) || raw.startsWith('/')) return raw;
-  return `${PDF_BASE}${raw}`;
+  if (!raw || raw.includes('..') || raw.includes('\\') || /\s/.test(raw) || raw.startsWith('//')) return '';
+  if (/^[a-zA-Z0-9][a-zA-Z0-9._-]*\.pdf$/i.test(raw)) return `${PDF_BASE}${raw}`;
+  if (/^\/pdfs\/[a-zA-Z0-9._-]+\.pdf$/i.test(raw)) return raw;
+  if (/^https:\/\//i.test(raw)) {
+    try {
+      const parsed = new URL(raw);
+      if (parsed.username || parsed.password) return '';
+      const host = parsed.hostname.toLowerCase();
+      return ALLOWED_PDF_HOSTS.has(host) || host.endsWith('.alsaeeduni.edu.ye') ? raw : '';
+    } catch {
+      return '';
+    }
+  }
+  return '';
+}
+
+function escapeBibtexVal(val) {
+  return String(val ?? '')
+    .replace(/[\r\n]+/g, ' ')
+    .replace(/\\/g, '\\textbackslash ')
+    .replace(/([{}%$&#_~^])/g, '\\$1')
+    .trim();
+}
+
+function cleanRisLine(val) {
+  return String(val ?? '').replace(/[\r\n]+/g, ' ').trim();
 }
 
 export function splitKeywords(str) {
@@ -156,21 +191,21 @@ export function formatCitationByStyle(book, style = 'apa') {
   }
 
   if (mode === 'bibtex') {
-    const authorsBib = splitPeople(book.authors).join(' and ');
-    const transBib = splitPeople(book.translator).join(' and ');
+    const authorsBib = splitPeople(book.authors).map(escapeBibtexVal).join(' and ');
+    const transBib = splitPeople(book.translator).map(escapeBibtexVal).join(' and ');
     return [
       `@book{${key},`,
-      `  title      = {${book.title}},`,
-      `  author     = {${authorsBib || book.authors}},`,
+      `  title      = {${escapeBibtexVal(book.title)}},`,
+      `  author     = {${authorsBib || escapeBibtexVal(book.authors)}},`,
       transBib ? `  translator = {${transBib}},` : null,
-      `  year       = {${book.year}},`,
+      `  year       = {${escapeBibtexVal(book.year)}},`,
       `  publisher  = {${isEn ? 'Al-Saeed University Publishing House' : 'دار جامعة السعيد للطباعة والنشر'}},`,
       `  address    = {${isEn ? 'Taiz, Yemen' : 'تعز، الجمهورية اليمنية'}},`,
-      book.edition ? `  edition    = {${book.edition}},` : null,
-      book.language ? `  language   = {${book.language}},` : null,
-      book.doi && !isProvisionalIdentifier(book.doi) ? `  doi        = {${book.doi}},` : null,
-      book.issn && !isProvisionalIdentifier(book.issn) ? `  isbn       = {${book.issn}},` : null,
-      `  url        = {${typeof location !== 'undefined' ? `${location.origin}/books/${book.id}` : ''}},`,
+      book.edition ? `  edition    = {${escapeBibtexVal(book.edition)}},` : null,
+      book.language ? `  language   = {${escapeBibtexVal(book.language)}},` : null,
+      book.doi && !isProvisionalIdentifier(book.doi) ? `  doi        = {${escapeBibtexVal(book.doi)}},` : null,
+      book.issn && !isProvisionalIdentifier(book.issn) ? `  isbn       = {${escapeBibtexVal(book.issn)}},` : null,
+      `  url        = {${typeof location !== 'undefined' ? `${location.origin}/books/${encodeURIComponent(book.id)}` : ''}},`,
       `}`,
     ]
       .filter(Boolean)
@@ -178,23 +213,23 @@ export function formatCitationByStyle(book, style = 'apa') {
   }
 
   if (mode === 'ris') {
-    const authorsList = splitPeople(book.authors);
-    const transList = splitPeople(book.translator);
-    const recordUrl = typeof location !== 'undefined' ? `${location.origin}/books/${book.id}` : '';
+    const authorsList = splitPeople(book.authors).map(cleanRisLine);
+    const transList = splitPeople(book.translator).map(cleanRisLine);
+    const recordUrl = typeof location !== 'undefined' ? `${location.origin}/books/${encodeURIComponent(book.id)}` : '';
     return [
       'TY  - BOOK',
-      `TI  - ${book.title}`,
+      `TI  - ${cleanRisLine(book.title)}`,
       ...authorsList.map((a) => `AU  - ${a}`),
       ...transList.map((t) => `A2  - ${t}`),
-      `PY  - ${book.year}`,
+      `PY  - ${cleanRisLine(book.year)}`,
       `PB  - ${isEn ? 'Al-Saeed University Publishing House' : 'دار جامعة السعيد للطباعة والنشر'}`,
       `CY  - ${isEn ? 'Taiz, Yemen' : 'تعز، الجمهورية اليمنية'}`,
       `LA  - ${isEn ? 'en' : 'ar'}`,
-      book.edition ? `ET  - ${book.edition}` : null,
-      book.summary ? `AB  - ${book.summary}` : null,
-      book.doi && !isProvisionalIdentifier(book.doi) ? `DO  - ${book.doi}` : null,
-      book.issn && !isProvisionalIdentifier(book.issn) ? `SN  - ${book.issn}` : null,
-      book.keywords ? `KW  - ${book.keywords}` : null,
+      book.edition ? `ET  - ${cleanRisLine(book.edition)}` : null,
+      book.summary ? `AB  - ${cleanRisLine(book.summary)}` : null,
+      book.doi && !isProvisionalIdentifier(book.doi) ? `DO  - ${cleanRisLine(book.doi)}` : null,
+      book.issn && !isProvisionalIdentifier(book.issn) ? `SN  - ${cleanRisLine(book.issn)}` : null,
+      book.keywords ? `KW  - ${cleanRisLine(book.keywords)}` : null,
       recordUrl ? `UR  - ${recordUrl}` : null,
       'ER  - ',
     ]

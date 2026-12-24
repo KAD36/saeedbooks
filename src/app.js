@@ -18,6 +18,7 @@ import {
   splitPeople,
   trackEvent,
 } from './catalog-api.js';
+import { setTrustedHtml } from './trusted-ui.js';
 
 let cachedPublishedBooks = [];
 let lastTrackedViewId = null;
@@ -196,7 +197,7 @@ function bookEntryCard(book, i, staggerIdx = 0) {
   const titleDir = dirAttrFor(book.title);
   const authDir = dirAttrFor(book.authors);
   const edText = isEnglishBook(book) ? `${book.edition} ed.` : `الطبعة ${book.edition}`;
-  return `<article class="book-entry" style="--stagger:${staggerIdx}">
+  return `<article class="book-entry">
     <a class="entry-cover-link" href="/books/${encodeURIComponent(book.id)}" data-spa-link data-prefetch-id="${escapeHtml(book.id)}" aria-label="فتح سجل ${escapeHtml(book.title)}">${volumeImage(book)}</a>
     <div class="entry-body">
       <div class="entry-code">${code} · ${escapeHtml(book.year)}</div>
@@ -220,7 +221,7 @@ function bookTableRow(book, i, staggerIdx = 0) {
   const titleDir = dirAttrFor(book.title);
   const authDir = dirAttrFor(book.authors);
   const edText = isEnglishBook(book) ? `${book.edition} ed.` : `الطبعة ${book.edition}`;
-  return `<tr style="--stagger:${staggerIdx}">
+  return `<tr>
     <td><span class="entry-code">${code}</span></td>
     <td>
       <a href="/books/${encodeURIComponent(book.id)}" data-spa-link data-prefetch-id="${escapeHtml(book.id)}">
@@ -411,7 +412,7 @@ function factsPanel(book, code) {
     <div><dt>المؤلفون</dt><dd${dirAttrFor(book.authors)}>${escapeHtml(book.authors)}</dd></div>
     ${book.translator ? `<div><dt>الترجمة</dt><dd>${escapeHtml(book.translator)}</dd></div>` : ''}
     <div><dt>الناشر</dt><dd>دار جامعة السعيد للطباعة والنشر، تعز</dd></div>
-    <div><dt>التخصص العلمي</dt><dd><a href="/?topic=${encodeURIComponent(book.field)}" data-jump-topic="${escapeHtml(book.field)}" style="color:var(--navy);text-decoration:underline">${escapeHtml(book.field)}</a></dd></div>
+    <div><dt>التخصص العلمي</dt><dd><a class="fact-topic-link" href="/?topic=${encodeURIComponent(book.field)}" data-jump-topic="${escapeHtml(book.field)}">${escapeHtml(book.field)}</a></dd></div>
     <div><dt>الطبعة والسنة</dt><dd>${escapeHtml(book.edition)} (${escapeHtml(book.year)})</dd></div>
     <div><dt>عدد الصفحات واللغة</dt><dd>${escapeHtml(book.pages)} (${escapeHtml(book.language)})</dd></div>
     <div>
@@ -569,11 +570,14 @@ function showNativeModal(id, title, bodyHtml, { onMount } = {}) {
   dlg.id = id;
   dlg.className = 'editorial-dialog';
   dlg.setAttribute('aria-labelledby', `${id}-title`);
-  dlg.innerHTML = `<div class="dialog-bar">
+  setTrustedHtml(
+    dlg,
+    `<div class="dialog-bar">
       <strong id="${id}-title">${escapeHtml(title)}</strong>
       <button type="button" class="dialog-close" aria-label="إغلاق النافذة">${ICON_CLOSE}</button>
     </div>
-    ${bodyHtml}`;
+    ${bodyHtml}`
+  );
   dlg.addEventListener('click', (e) => {
     if (e.target === dlg || e.target.closest('.dialog-close')) dlg.close();
   });
@@ -611,8 +615,8 @@ function openQuickViewDialog(book) {
         <h3${dirAttrFor(book.title)}>${escapeHtml(book.title)}</h3>
         <p class="quickview-authors"${dirAttrFor(book.authors)}>${escapeHtml(book.authors)}</p>
         <p class="quickview-summary"${dirAttrFor(book.summary)}>${escapeHtml(book.summary || 'مرجع علمي معتمد من دار جامعة السعيد للطباعة والنشر.')}</p>
-        <div class="citation-box"${dirAttrFor(apaCite)} style="font-size:13px">${escapeHtml(apaCite)}</div>
-        <div class="identity-actions" style="margin-top:0">
+        <div class="citation-box quickview-cite-box"${dirAttrFor(apaCite)}>${escapeHtml(apaCite)}</div>
+        <div class="identity-actions mt-0">
           <a class="btn btn-primary" href="/books/${encodeURIComponent(book.id)}" data-spa-link>فتح سجل الكتاب</a>
           ${pdfHref ? `<a class="btn btn-light" href="${escapeHtml(pdfHref)}" target="_blank" rel="noopener noreferrer" data-modal-pdf="${escapeHtml(book.id)}">فتح PDF</a>` : ''}
           <button type="button" class="btn btn-light" id="qv-copy-cite">نسخ APA</button>
@@ -655,7 +659,7 @@ function bindPublicCatalogEvents(books) {
       if (spotlightEl && nextSpot) {
         spotlightEl.classList.remove('is-swapping');
         void spotlightEl.offsetWidth;
-        spotlightEl.innerHTML = renderSpotlightContent(nextSpot);
+        setTrustedHtml(spotlightEl, renderSpotlightContent(nextSpot));
         spotlightEl.classList.add('is-swapping');
         document.querySelectorAll('[data-spot-idx]').forEach((t, i) => t.classList.toggle('active', i === spotlightIndex));
       }
@@ -684,16 +688,19 @@ function bindPublicCatalogEvents(books) {
 
     if (!chips.length) {
       chipsEl.hidden = true;
-      chipsEl.innerHTML = '';
+      chipsEl.replaceChildren();
       return;
     }
     chipsEl.hidden = false;
-    chipsEl.innerHTML = chips
-      .map(
-        (c) =>
-          `<span class="active-chip">${escapeHtml(c.text)}<button type="button" data-clear-chip="${c.key}" aria-label="إزالة تصفية ${escapeHtml(c.text)}">${ICON_CLOSE}</button></span>`
-      )
-      .join('');
+    setTrustedHtml(
+      chipsEl,
+      chips
+        .map(
+          (c) =>
+            `<span class="active-chip">${escapeHtml(c.text)}<button type="button" data-clear-chip="${c.key}" aria-label="إزالة تصفية ${escapeHtml(c.text)}">${ICON_CLOSE}</button></span>`
+        )
+        .join('')
+    );
     chipsEl.querySelectorAll('[data-clear-chip]').forEach((btn) =>
       btn.addEventListener('click', () => {
         const key = btn.dataset.clearChip;
@@ -735,9 +742,11 @@ function bindPublicCatalogEvents(books) {
     }
 
     if (!filtered.length) {
-      region.innerHTML = `<div class="empty-state">لا توجد مؤلفات مطابقة للبحث أو التصفية الحالية. يمكنك تعديل الخيارات أو إعادة ضبط الفهرس.</div>`;
+      setTrustedHtml(region, `<div class="empty-state">لا توجد مؤلفات مطابقة للبحث أو التصفية الحالية. يمكنك تعديل الخيارات أو إعادة ضبط الفهرس.</div>`);
     } else if (uiState.viewMode === 'list') {
-      region.innerHTML = `<div class="bib-table-wrap">
+      setTrustedHtml(
+        region,
+        `<div class="bib-table-wrap">
         <table class="bib-table">
           <thead>
             <tr>
@@ -753,9 +762,10 @@ function bindPublicCatalogEvents(books) {
           </thead>
           <tbody>${filtered.map((b, idx) => bookTableRow(b, books.indexOf(b), idx)).join('')}</tbody>
         </table>
-      </div>`;
+      </div>`
+      );
     } else {
-      region.innerHTML = `<div class="book-shelf">${filtered.map((b, idx) => bookEntryCard(b, books.indexOf(b), idx)).join('')}</div>`;
+      setTrustedHtml(region, `<div class="book-shelf">${filtered.map((b, idx) => bookEntryCard(b, books.indexOf(b), idx)).join('')}</div>`);
     }
 
     count.textContent = `${formatArabicCount(filtered.length, BOOK_COUNT_FORMS)} متاحة في الفهرس`;
@@ -972,7 +982,7 @@ function bindMobileNav() {
   toggle.addEventListener('click', () => {
     const open = drawer.classList.toggle('is-open');
     toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-    toggle.innerHTML = open ? ICON_CLOSE : ICON_MENU;
+    setTrustedHtml(toggle, open ? ICON_CLOSE : ICON_MENU);
   });
 }
 
@@ -997,7 +1007,7 @@ async function renderRoute({ useViewTransition = false } = {}) {
       : 'الكتب المنشورة | جامعة السعيد';
 
     const applyDom = () => {
-      appEl.innerHTML = match ? detail(book, cachedPublishedBooks) : home(cachedPublishedBooks);
+      setTrustedHtml(appEl, match ? detail(book, cachedPublishedBooks) : home(cachedPublishedBooks));
       bindMobileNav();
       if (!match) {
         bindPublicCatalogEvents(cachedPublishedBooks);
@@ -1007,7 +1017,7 @@ async function renderRoute({ useViewTransition = false } = {}) {
     };
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (allowVt && document.startViewTransition && !reduceMotion && appEl.innerHTML.trim()) {
+    if (allowVt && document.startViewTransition && !reduceMotion && appEl.childElementCount > 0) {
       try {
         document.startViewTransition(() => applyDom());
       } catch {

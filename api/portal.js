@@ -21,6 +21,7 @@ const ASSET_MAP = {
   'portal.css': { file: 'portal.css', mime: 'text/css; charset=utf-8', protected: false },
   'device-crypto.js': { file: 'device-crypto.js', mime: 'text/javascript; charset=utf-8', protected: false },
   'admin-api.js': { file: 'admin-api.js', mime: 'text/javascript; charset=utf-8', protected: false },
+  'trusted-ui.js': { file: 'trusted-ui.js', mime: 'text/javascript; charset=utf-8', protected: false },
   'catalog-api.js': { file: 'catalog-api.js', mime: 'text/javascript; charset=utf-8', protected: false, fromSrc: true },
   'dashboard.js': { file: 'dashboard.js', mime: 'text/javascript; charset=utf-8', protected: true },
   'dashboard.css': { file: 'dashboard.css', mime: 'text/css; charset=utf-8', protected: true },
@@ -47,7 +48,7 @@ const SECURITY_HEADERS = {
   'Referrer-Policy': 'no-referrer',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), browsing-topics=()',
   'Content-Security-Policy':
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests",
+    "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; require-trusted-types-for 'script'; trusted-types fc-ui; upgrade-insecure-requests",
 };
 
 function isInsideDir(baseDir, candidate) {
@@ -81,6 +82,10 @@ function resolvePublicSubAsset(assetParam) {
 }
 
 export async function handlePortalWebRequest(request) {
+  const reqMethod = (request.method || 'GET').toUpperCase();
+  if (reqMethod !== 'GET' && reqMethod !== 'HEAD') {
+    return stealthNotFoundResponse();
+  }
   const mode = (process.env.APP_MODE || 'both').trim().toLowerCase();
   if (mode === 'public') {
     return stealthNotFoundResponse();
@@ -130,11 +135,10 @@ export async function handlePortalWebRequest(request) {
       });
     }
 
-    const cleanAsset = path.basename(asset);
-    const meta = ASSET_MAP[cleanAsset];
-    if (!meta) {
+    if (!/^[a-zA-Z0-9._-]+$/.test(asset) || !Object.prototype.hasOwnProperty.call(ASSET_MAP, asset)) {
       return stealthNotFoundResponse();
     }
+    const meta = ASSET_MAP[asset];
     if (meta.protected) {
       const check = verifiedSession || (await verifyAuthorizedSession(request, { requireDeviceProof: false }));
       if (!check.ok) {

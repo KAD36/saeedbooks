@@ -14,8 +14,8 @@ if (mode !== 'admin') {
   fs.copyFileSync(path.join(root, 'index.html'), path.join(distDir, 'index.html'));
   fs.cpSync(path.join(root, 'src'), path.join(distDir, 'src'), { recursive: true });
 } else {
-  // Minimal non-discoverable marker so Vercel static outputDirectory exists while exposing zero files
-  fs.writeFileSync(path.join(distDir, '.gitkeep'), '', 'utf8');
+  // Minimal non-dotfile marker so Vercel outputDirectory exists cleanly while blocked from external serving
+  fs.writeFileSync(path.join(distDir, '_build_marker'), '', 'utf8');
 }
 
 console.log(`Built dist/ for APP_MODE=${mode}`);

@@ -9,6 +9,7 @@ import {
   renderFutureCodersDarkFooterSignature,
   setAuthContext,
 } from '/portal-assets/admin-api.js';
+import { setTrustedHtml } from '/portal-assets/trusted-ui.js';
 
 const appEl = document.getElementById('portal-app');
 
@@ -55,7 +56,7 @@ function renderLoginShell({ inviteToken, inviteMeta, errorMsg = '' }) {
           }
         </p>
 
-        ${errorMsg ? `<div class="auth-error" style="margin-bottom:14px">${escapeHtml(errorMsg)}</div>` : ''}
+        ${errorMsg ? `<div class="auth-error">${escapeHtml(errorMsg)}</div>` : ''}
 
         ${
           hasInvite
@@ -154,11 +155,14 @@ async function bootPortal() {
   }
 
   const drawLogin = (errorMsg = '') => {
-    appEl.innerHTML = renderLoginShell({
-      inviteToken: activeInviteToken,
-      inviteMeta: challengeData.inviteMeta,
-      errorMsg,
-    });
+    setTrustedHtml(
+      appEl,
+      renderLoginShell({
+        inviteToken: activeInviteToken,
+        inviteMeta: challengeData.inviteMeta,
+        errorMsg,
+      })
+    );
 
     document.getElementById('switch-password-login')?.addEventListener('click', () => {
       activeInviteToken = '';

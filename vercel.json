@@ -18,7 +18,7 @@
         { "key": "X-DNS-Prefetch-Control", "value": "off" },
         { "key": "Cross-Origin-Opener-Policy", "value": "same-origin" },
         { "key": "Cross-Origin-Resource-Policy", "value": "same-origin" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
         {
           "key": "Permissions-Policy",
           "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), accelerometer=(), gyroscope=(), magnetometer=(), browsing-topics=()"
@@ -26,7 +26,18 @@
         { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
+          "value": "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; require-trusted-types-for 'script'; trusted-types fc-ui; upgrade-insecure-requests"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "books.futurecodehq.com" }],
+      "headers": [
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; require-trusted-types-for 'script'; trusted-types fc-ui; upgrade-insecure-requests"
         }
       ]
     },
@@ -59,12 +70,14 @@
     },
     {
       "source": "/covers/(.*)",
+      "has": [{ "type": "host", "value": "books.futurecodehq.com" }],
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=86400" }
       ]
     },
     {
       "source": "/brand/(.*)",
+      "has": [{ "type": "host", "value": "books.futurecodehq.com" }],
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=86400" }
       ]
@@ -72,6 +85,9 @@
   ],
   "rewrites": [
     { "source": "/robots.txt", "destination": "/api/router?__api=robots" },
+    { "source": "/sitemap.xml", "destination": "/api/router?__api=sitemap" },
+    { "source": "/.gitkeep", "destination": "/api/portal?asset=__deny__" },
+    { "source": "/_build_marker", "destination": "/api/portal?asset=__deny__" },
     { "source": "/api/((?!portal).*)", "destination": "/api/router?__api=$1" },
     { "source": "/portal-assets/(.*)", "destination": "/api/portal?asset=$1" },
     { "source": "/brand/(.*)", "destination": "/api/portal?asset=brand-$1" },

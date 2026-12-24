@@ -206,6 +206,7 @@
 }
 
 .auth-error {
+  margin-bottom: 14px;
   padding: 12px 14px;
   background: #fdf2f2;
   border: 1px solid #ebc9c9;

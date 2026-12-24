@@ -13,6 +13,7 @@ import {
   formatDateTime,
   formatNumber,
   getSecuritySummary,
+  isSafeClientCoverUrl,
   loadAdminCatalog,
   parsePageCount,
   resetCatalog,
@@ -25,6 +26,7 @@ import {
   updateBookStatus,
   uploadCoverFile,
 } from '/portal-assets/admin-api.js';
+import { setTrustedHtml } from '/portal-assets/trusted-ui.js';
 
 const PRESET_COVERS = [
   { value: '/covers/book1.png', label: 'غلاف 1 — الكيمياء الكهربائية' },
@@ -182,7 +184,7 @@ function renderTopbar() {
     : `محرر الكتب: ${escapeHtml(portalOptions.user)}`;
   return `<div class="topline"></div>
   <div class="utility">
-    <div class="container utility-inner" style="max-width:1460px;padding:0 24px">
+    <div class="container utility-inner dash-utility-inner">
       <span>جامعة السعيد · ${roleTag}</span>
       <div class="utility-links">
         <a href="${OFFICIAL_URL}/" target="_blank" rel="noreferrer">موقع الجامعة</a>
@@ -282,7 +284,7 @@ function renderRail() {
       <div class="dash-fc-contacts">
         <a class="dash-fc-link" href="${FUTURE_CODERS.website}" target="_blank" rel="noopener noreferrer" dir="ltr" translate="no">${FUTURE_CODERS.websiteLabel}</a>
         <a class="dash-fc-link" href="mailto:${FUTURE_CODERS.email}" dir="ltr" translate="no">${FUTURE_CODERS.email}</a>
-        <a class="dash-fc-link" href="${FUTURE_CODERS.whatsapp}" target="_blank" rel="noopener noreferrer" dir="ltr" translate="no" style="font-variant-numeric:tabular-nums">${FUTURE_CODERS.phone}</a>
+        <a class="dash-fc-link dash-tabular" href="${FUTURE_CODERS.whatsapp}" target="_blank" rel="noopener noreferrer" dir="ltr" translate="no">${FUTURE_CODERS.phone}</a>
       </div>
     </div>
   </aside>`;
@@ -380,7 +382,7 @@ function renderOverviewView() {
                     <span class="dash-topic-name">${escapeHtml(item.field)}</span>
                     <span class="dash-topic-nums">${formatNumber(item.total)} كتاب · ${formatNumber(item.pages)} صفحة</span>
                   </div>
-                  <div class="dash-bar-track"><div class="dash-bar-fill" style="width:${pct}%"></div></div>
+                  <progress class="dash-progress" value="${pct}" max="100" aria-label="${escapeHtml(item.field)}"></progress>
                 </button>`;
               })
               .join('')}
@@ -446,7 +448,7 @@ function renderOverviewView() {
               ({ book, metrics }) => `<div class="dash-engage-row">
                 <div class="dash-engage-book">
                   <img class="dash-mini-cover" src="${escapeHtml(book.cover)}" alt="">
-                  <div style="min-width:0">
+                  <div class="dash-min-w-0">
                     <a class="dash-audit-title" href="${escapeHtml(getPublicBookUrl(book.id))}" target="_blank" rel="noreferrer">${escapeHtml(book.title)}</a>
                     <div class="dash-book-cell-sub">${escapeHtml(book.recordCode)} · ${escapeHtml(book.pages)}</div>
                   </div>
@@ -517,7 +519,7 @@ function renderCatalogRows(filtered) {
         </td>
         <td>
           <div class="mono">${comp.passed}/${comp.total} (${comp.percent}%)</div>
-          <div class="dash-bar-track" style="width:72px;margin-top:4px"><div class="dash-bar-fill" style="width:${comp.percent}%"></div></div>
+          <progress class="dash-progress dash-progress-sm" value="${comp.percent}" max="100" aria-label="اكتمال البيانات"></progress>
         </td>
         <td>
           <select class="dash-status-select ${escapeHtml(b.status)}" data-status-book="${escapeHtml(b.id)}" aria-label="حالة نشر ${escapeHtml(b.title)}">
@@ -637,12 +639,12 @@ function renderTaxonomyView() {
   const people = Array.from(peopleMap.values()).sort((a, b) => b.books.length - a.books.length || a.name.localeCompare(b.name, 'ar'));
   const fields = state.stats?.byField || [];
 
-  return `<div class="dash-panel" style="margin-bottom:18px">
+  return `<div class="dash-panel dash-panel-mb">
       <div class="dash-panel-head">
         <h2>التخصصات العلمية المعتمدة</h2>
         <span>${formatNumber(fields.length)} موضوعات</span>
       </div>
-      <div class="dash-table-wrap" style="border:0">
+      <div class="dash-table-wrap dash-table-wrap-flush">
         <table class="dash-table">
           <thead>
             <tr>
@@ -675,7 +677,7 @@ function renderTaxonomyView() {
         <h2>دليل المؤلفين والمترجمين</h2>
         <span>${formatNumber(people.length)} باحثًا ومترجمًا</span>
       </div>
-      <div class="dash-table-wrap" style="border:0">
+      <div class="dash-table-wrap dash-table-wrap-flush">
         <table class="dash-table">
           <thead>
             <tr>
@@ -695,7 +697,7 @@ function renderTaxonomyView() {
                     ${p.books
                       .map(
                         (b) =>
-                          `<div style="margin:2px 0"><a class="dash-text-link" href="${escapeHtml(getPublicBookUrl(b.id))}" target="_blank" rel="noreferrer">${escapeHtml(b.title)}</a> <span class="dash-code-mono">(${escapeHtml(b.recordCode)})</span></div>`
+                          `<div class="dash-author-book"><a class="dash-text-link" href="${escapeHtml(getPublicBookUrl(b.id))}" target="_blank" rel="noreferrer">${escapeHtml(b.title)}</a> <span class="dash-code-mono">(${escapeHtml(b.recordCode)})</span></div>`
                       )
                       .join('')}
                   </td>
@@ -836,7 +838,7 @@ function renderActivityView() {
         </div>
       </section>
 
-      <div style="display:flex;flex-direction:column;gap:18px">
+      <div class="dash-col-stack">
         ${
           ownerMode
             ? `<section class="dash-panel">
@@ -845,7 +847,7 @@ function renderActivityView() {
                   <span>صلاحية تحرير</span>
                 </div>
                 <div class="dash-panel-body">
-                  <p class="dash-book-cell-sub" style="margin:0 0 12px;line-height:1.65">
+                  <p class="dash-book-cell-sub dash-lead-note">
                     أنشئ رابطًا مخصصًا لمحرر الكتب. يرتبط الرابط بأول متصفح يُفتح منه ويُغلق تلقائيًا بعد أول تفعيل أو عند الإلغاء.
                   </p>
                   <form id="dash-invite-form" class="dash-invite-form">
@@ -864,7 +866,7 @@ function renderActivityView() {
                           <div class="dash-book-cell-sub">
                             صالح للاستخدام <strong>مرة واحدة</strong> حتى ${formatDateTime(state.generatedInvite.expiresAt)}${state.generatedInvite.requiresPin ? ' (يتطلب رمز PIN المحدد)' : ''}:
                           </div>
-                          <input class="dash-input mono ltr-cell" id="generated-invite-input" readonly value="${escapeHtml(state.generatedInvite.inviteUrl)}" style="width:100%">
+                          <input class="dash-input mono ltr-cell dash-w-full" id="generated-invite-input" readonly value="${escapeHtml(state.generatedInvite.inviteUrl)}">
                           <button type="button" class="dash-btn dash-btn-secondary dash-btn-sm" id="copy-generated-invite">نسخ الرابط</button>
                         </div>`
                       : ''
@@ -903,8 +905,8 @@ function renderActivityView() {
                   }
                   ${
                     invites.some((i) => i.status === 'pending')
-                      ? `<div style="margin-top:14px;padding-top:12px;border-top:1px solid #eef2f4">
-                          <div class="dash-book-cell-sub" style="margin-bottom:8px"><strong>روابط معلقة:</strong></div>
+                      ? `<div class="dash-pending-section">
+                          <div class="dash-book-cell-sub dash-pending-title"><strong>روابط معلقة:</strong></div>
                           ${invites
                             .filter((i) => i.status === 'pending')
                             .map(
@@ -925,7 +927,7 @@ function renderActivityView() {
                   <span>محرر الكتب</span>
                 </div>
                 <div class="dash-panel-body">
-                  <dl class="facts" style="padding:0">
+                  <dl class="facts dash-facts-flush">
                     <div><dt>الاسم المعتمد</dt><dd>${escapeHtml(portalOptions.user)}</dd></div>
                     <div><dt>معرّف الجلسة</dt><dd class="mono ltr-cell">${escapeHtml(portalOptions.deviceId || '—')}</dd></div>
                     <div><dt>الصلاحيات</dt><dd>تحرير ونشر الكتب المنشورة</dd></div>
@@ -940,7 +942,7 @@ function renderActivityView() {
             <span>${FUTURE_CODERS.name}</span>
           </div>
           <div class="dash-panel-body">
-            <dl class="facts" style="padding:0;margin-bottom:14px">
+            <dl class="facts dash-facts-flush-mb">
               <div><dt>قاعدة البيانات</dt><dd>${state.sourceMode === 'api' && state.security?.storage === 'vercel-blob-private' ? 'تخزين سحابي خاص متصل بالفهرس' : 'سجل الخادم المباشر'}</dd></div>
               <div><dt>المزامنة مع الفهرس</dt><dd>مفعّلة وفورية</dd></div>
             </dl>
@@ -960,7 +962,7 @@ function renderActivityView() {
               <div class="dash-fc-light-links">
                 <a href="${FUTURE_CODERS.website}" target="_blank" rel="noopener noreferrer" dir="ltr" translate="no">${FUTURE_CODERS.websiteLabel}</a>
                 <a href="mailto:${FUTURE_CODERS.email}" dir="ltr" translate="no">${FUTURE_CODERS.email}</a>
-                <a href="${FUTURE_CODERS.whatsapp}" target="_blank" rel="noopener noreferrer" dir="ltr" translate="no" style="font-variant-numeric:tabular-nums">${FUTURE_CODERS.phone}</a>
+                <a href="${FUTURE_CODERS.whatsapp}" target="_blank" rel="noopener noreferrer" dir="ltr" translate="no" class="dash-tabular">${FUTURE_CODERS.phone}</a>
               </div>
             </div>
           </div>
@@ -1094,8 +1096,8 @@ function renderDialogs() {
                     }
                   </select>
                   <input class="dash-input mono ltr-cell" id="f-cover" name="cover" value="${escapeHtml(draft.cover || '/covers/book1.png')}" placeholder="/covers/book1.png">
-                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                    <label class="dash-btn dash-btn-secondary dash-btn-sm" for="f-cover-upload" style="margin:0">رفع غلاف من جهازك</label>
+                  <div class="dash-upload-row">
+                    <label class="dash-btn dash-btn-secondary dash-btn-sm dash-m-0" for="f-cover-upload">رفع غلاف من جهازك</label>
                     <input type="file" id="f-cover-upload" accept="image/png,image/jpeg,image/webp" hidden>
                     <small id="f-upload-status">PNG أو JPG أو WebP بحد أقصى 3MB</small>
                   </div>
@@ -1133,7 +1135,7 @@ function renderDialogs() {
         <button class="dash-dialog-close" type="button" id="dash-confirm-x" aria-label="إغلاق">×</button>
       </div>
       <div class="dash-dialog-body">
-        <p id="dash-confirm-message" style="margin:0;font-size:13px;line-height:1.7"></p>
+        <p id="dash-confirm-message" class="dash-confirm-copy"></p>
       </div>
       <div class="dash-dialog-foot">
         <button class="dash-btn dash-btn-secondary" type="button" id="dash-confirm-cancel">تراجع</button>
@@ -1152,7 +1154,9 @@ function renderActiveView() {
 
 function render() {
   if (!hostEl) return;
-  hostEl.innerHTML = `<div class="dash-shell">
+  setTrustedHtml(
+    hostEl,
+    `<div class="dash-shell">
     ${renderTopbar()}
     <div class="dash-body">
       ${renderRail()}
@@ -1164,7 +1168,8 @@ function render() {
       </div>
     </div>
     ${renderDialogs()}
-  </div>`;
+  </div>`
+  );
   bindDashboardEvents();
 }
 
@@ -1231,7 +1236,7 @@ function bindCatalogRowEvents() {
 function updateCatalogRowsInPlace() {
   const tbody = document.getElementById('dash-table-body');
   if (!tbody) return false;
-  tbody.innerHTML = renderCatalogRows(getFilteredBooks());
+  setTrustedHtml(tbody, renderCatalogRows(getFilteredBooks()));
   bindCatalogRowEvents();
   return true;
 }
@@ -1294,7 +1299,7 @@ function bindDashboardEvents() {
       state.tab = 'catalog';
       const mainEl = document.getElementById('dash-main');
       if (mainEl) {
-        mainEl.innerHTML = renderActiveView();
+        setTrustedHtml(mainEl, renderActiveView());
         bindMainContentEvents();
       }
       document.querySelectorAll('[data-dash-tab]').forEach((btn) => {
@@ -1522,12 +1527,14 @@ function bindDialogEvents() {
   const uploadStatus = document.getElementById('f-upload-status');
 
   coverSelect?.addEventListener('change', () => {
-    if (coverInput) coverInput.value = coverSelect.value;
-    if (coverPreview) coverPreview.src = coverSelect.value;
+    const chosen = coverSelect.value;
+    if (coverInput) coverInput.value = chosen;
+    if (coverPreview && isSafeClientCoverUrl(chosen)) coverPreview.src = chosen;
   });
 
   coverInput?.addEventListener('input', () => {
-    if (coverPreview && coverInput.value.trim()) coverPreview.src = coverInput.value.trim();
+    const rawCover = coverInput.value.trim();
+    if (coverPreview && isSafeClientCoverUrl(rawCover)) coverPreview.src = rawCover;
   });
 
   coverUpload?.addEventListener('change', async () => {

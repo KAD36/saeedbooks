@@ -49,6 +49,6 @@ if (writeLocal) {
     `GATE_ENTRY_SLUG=${gateEntrySlug}`,
     totpSecret ? `OWNER_TOTP_SECRET=${totpSecret}` : '# OWNER_TOTP_SECRET=',
   ];
-  fs.writeFileSync(envLocalPath, lines.join('\n') + '\n', 'utf8');
+  fs.writeFileSync(envLocalPath, lines.join('\n') + '\n', { encoding: 'utf8', mode: 0o600 });
   console.log(`\nتمت كتابة ملف .env.local المحلي للتجربة بنجاح (${envLocalPath}).`);
 }

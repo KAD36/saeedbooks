@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { isBlobEnabled } from '../lib/storage.js';
 import { createSingleUseInvite } from '../lib/security.js';
 
 function loadEnvLocalIfMissing() {
@@ -19,15 +20,29 @@ function loadEnvLocalIfMissing() {
 loadEnvLocalIfMissing();
 
 const args = process.argv.slice(2);
+function readFlag(prefix, fallback = '') {
+  const hit = args.find((a) => a.startsWith(prefix));
+  return hit ? hit.slice(prefix.length) : fallback;
+}
+
 const defaultGate = process.env.GATE_ENTRY_SLUG ? `/e/${process.env.GATE_ENTRY_SLUG}` : '/fc-portal';
-const baseUrl = (args.find((a) => a.startsWith('--url='))?.split('=')[1] || `http://localhost:3001${defaultGate}`).replace(/\/+$/, '');
-const label = args.find((a) => a.startsWith('--label='))?.split('=')[1] || 'مسؤول جامعة السعيد';
-const ttlMinutes = Number(args.find((a) => a.startsWith('--minutes='))?.split('=')[1] || 120);
-const pin = args.find((a) => a.startsWith('--pin='))?.split('=')[1] || '';
+const baseUrl = readFlag('--url=', `http://localhost:3001${defaultGate}`).replace(/\/+$/, '');
+const label = readFlag('--label=', 'مسؤول جامعة السعيد').trim();
+const ttlMinutes = Number(readFlag('--minutes=', '120'));
+const pin = readFlag('--pin=', '').trim();
+
+if (pin && (pin.length < 4 || pin.length > 24)) {
+  console.error('Error: --pin must be between 4 and 24 characters.');
+  process.exit(1);
+}
 
 if (!(process.env.AUTH_SESSION_SECRET || '').trim() || process.env.AUTH_SESSION_SECRET.trim().length < 32) {
   console.error('Error: AUTH_SESSION_SECRET must be set (>= 32 chars) in environment or .env.local.');
   process.exit(1);
+}
+
+if (/^https:\/\//i.test(baseUrl) && !isBlobEnabled()) {
+  console.warn('Warning: BLOB_READ_WRITE_TOKEN is not set; this invite was stored locally only and will not verify on Vercel Blob.');
 }
 
 const { token, expiresAt, requiresPin } = await createSingleUseInvite({

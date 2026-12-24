@@ -728,16 +728,34 @@ body.is-dashboard {
   font-variant-numeric: tabular-nums;
 }
 
-.dash-bar-track {
+.dash-progress {
+  display: block;
+  width: 100%;
   height: 6px;
+  border: 0;
+  appearance: none;
+  -webkit-appearance: none;
   background: #eaf0f3;
+  accent-color: var(--navy);
   overflow: hidden;
 }
 
-.dash-bar-fill {
-  height: 100%;
+.dash-progress::-webkit-progress-bar {
+  background: #eaf0f3;
+}
+
+.dash-progress::-webkit-progress-value {
   background: var(--navy);
   transition: width 0.3s ease;
+}
+
+.dash-progress::-moz-progress-bar {
+  background: var(--navy);
+}
+
+.dash-progress-sm {
+  width: 72px;
+  margin-top: 4px;
 }
 
 .dash-lang-summary {
@@ -1463,4 +1481,80 @@ body.is-dashboard {
     flex-direction: column;
     align-items: flex-start;
   }
+}
+
+.dash-utility-inner {
+  max-width: 1460px;
+  padding: 0 24px;
+}
+
+.dash-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-min-w-0 {
+  min-width: 0;
+}
+
+.dash-panel-mb {
+  margin-bottom: 18px;
+}
+
+.dash-table-wrap-flush {
+  border: 0;
+}
+
+.dash-author-book {
+  margin: 2px 0;
+}
+
+.dash-col-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.dash-lead-note {
+  margin: 0 0 12px;
+  line-height: 1.65;
+}
+
+.dash-w-full {
+  width: 100%;
+}
+
+.dash-pending-section {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #eef2f4;
+}
+
+.dash-pending-title {
+  margin-bottom: 8px;
+}
+
+.dash-facts-flush {
+  padding: 0;
+}
+
+.dash-facts-flush-mb {
+  padding: 0;
+  margin-bottom: 14px;
+}
+
+.dash-upload-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dash-m-0 {
+  margin: 0;
+}
+
+.dash-confirm-copy {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
 }
