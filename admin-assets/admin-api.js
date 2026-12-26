@@ -2,6 +2,7 @@ import {
   FUTURE_CODERS,
   LOGO_URL,
   OFFICIAL_URL,
+  SPPH_LOGO_URL,
   escapeHtml,
   formatCitation,
   isSafeClientCoverUrl,
@@ -20,6 +21,7 @@ export {
   FUTURE_CODERS,
   LOGO_URL,
   OFFICIAL_URL,
+  SPPH_LOGO_URL,
   escapeHtml,
   formatCitation,
   isSafeClientCoverUrl,
@@ -29,6 +31,10 @@ export {
   splitKeywords,
   splitPeople,
 };
+
+export function getUniversityBookUrl(bookId) {
+  return `${OFFICIAL_URL.replace(/\/+$/, '')}/books/${encodeURIComponent(String(bookId || '').trim())}`;
+}
 
 export const STATUS_LABELS = {
   published: 'منشور',
@@ -226,4 +232,97 @@ export async function uploadCoverFile(file) {
     method: 'POST',
     body: JSON.stringify({ filename: file.name, dataUrl }),
   });
+}
+
+function uploadPdfViaXhr(uploadUrl, file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', uploadUrl, true);
+    xhr.setRequestHeader('Content-Type', 'application/pdf');
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable && typeof onProgress === 'function') {
+        const pct = Math.min(96, Math.max(8, Math.round((ev.loaded / ev.total) * 90) + 6));
+        onProgress(pct);
+      }
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve();
+      } else {
+        reject(new Error(`تعذر رفع ملف PDF إلى وحدة التخزين السحابية (${xhr.status}).`));
+      }
+    };
+    xhr.onerror = () => reject(new Error('تعذر الاتصال بوحدة التخزين السحابية أثناء رفع الملف.'));
+    xhr.onabort = () => reject(new Error('تم إلغاء رفع ملف PDF.'));
+    xhr.send(file);
+  });
+}
+
+export async function uploadPdfFile(file, bookHint = '', onProgress = null) {
+  if (!file) throw new Error('يرجى اختيار ملف PDF أولًا.');
+  if (file.size <= 0) throw new Error('ملف PDF المختار فارغ.');
+  if (file.size > 100 * 1024 * 1024) {
+    throw new Error('حجم ملف PDF يتجاوز الحد الأقصى المسموح (100 ميجابايت).');
+  }
+
+  const headerBytes = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+  const headerHex = Array.from(headerBytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  if (!headerHex.startsWith('255044462d')) {
+    throw new Error('الملف المختار ليس مستند PDF حقيقيًا (%PDF-).');
+  }
+
+  onProgress?.(4);
+  const presign = await apiJson('/api/upload-pdf/presign', {
+    method: 'POST',
+    body: JSON.stringify({
+      size: file.size,
+      headerHex,
+      bookHint: String(bookHint || '').slice(0, 48),
+    }),
+  });
+
+  if (presign.mode === 'presigned' && presign.uploadUrl) {
+    onProgress?.(6);
+    await uploadPdfViaXhr(presign.uploadUrl, file, onProgress);
+    onProgress?.(98);
+    const confirmed = await apiJson('/api/upload-pdf/confirm', {
+      method: 'POST',
+      body: JSON.stringify({ confirmToken: presign.confirmToken }),
+    });
+    onProgress?.(100);
+    return {
+      ok: true,
+      url: confirmed.url,
+      size: confirmed.size,
+      originalName: file.name,
+    };
+  }
+
+  if (file.size > 35 * 1024 * 1024) {
+    throw new Error('في وضع التشغيل المحلي، الحد الأقصى لرفع PDF المباشر هو 35 ميجابايت.');
+  }
+  const dataBase64 = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || '');
+      const commaIdx = text.indexOf(',');
+      resolve(commaIdx >= 0 ? text.slice(commaIdx + 1) : '');
+    };
+    reader.onerror = () => reject(new Error('تعذر قراءة محتوى ملف PDF.'));
+    reader.readAsDataURL(file);
+  });
+  onProgress?.(60);
+  const uploaded = await apiJson('/api/upload-pdf', {
+    method: 'POST',
+    body: JSON.stringify({ confirmToken: presign.confirmToken, dataBase64 }),
+  });
+  onProgress?.(100);
+  return {
+    ok: true,
+    url: uploaded.url,
+    size: uploaded.size,
+    originalName: file.name,
+  };
 }

@@ -2,6 +2,7 @@ import {
   FUTURE_CODERS,
   LOGO_URL,
   OFFICIAL_URL,
+  SPPH_LOGO_URL,
   STATUS_LABELS,
   clearActivity,
   createBook,
@@ -13,6 +14,7 @@ import {
   formatDateTime,
   formatNumber,
   getSecuritySummary,
+  getUniversityBookUrl,
   isSafeClientCoverUrl,
   loadAdminCatalog,
   parsePageCount,
@@ -25,6 +27,7 @@ import {
   updateBook,
   updateBookStatus,
   uploadCoverFile,
+  uploadPdfFile,
 } from '/portal-assets/admin-api.js';
 import { setTrustedHtml } from '/portal-assets/trusted-ui.js';
 
@@ -197,9 +200,15 @@ function renderTopbar() {
     <div class="dash-topbar-inner">
       <div class="dash-brand-area">
         <button class="dash-menu-toggle" type="button" id="dash-menu-toggle" aria-label="فتح قائمة لوحة التحكم">☰</button>
-        <a class="dash-logo-link" href="${escapeHtml(publicHome)}" target="_blank" rel="noreferrer">
-          <img src="${LOGO_URL}" alt="شعار جامعة السعيد">
-        </a>
+        <div class="dash-logos-pair">
+          <a class="dash-logo-link" href="${escapeHtml(publicHome)}" target="_blank" rel="noreferrer">
+            <img src="${LOGO_URL}" alt="شعار جامعة السعيد">
+          </a>
+          <span class="dash-title-divider"></span>
+          <a class="dash-spph-badge" href="${escapeHtml(publicHome)}" target="_blank" rel="noreferrer" title="دار جامعة السعيد للطباعة والنشر">
+            <img src="${SPPH_LOGO_URL}" alt="شعار دار جامعة السعيد للطباعة والنشر">
+          </a>
+        </div>
         <div class="dash-title-divider"></div>
         <div class="dash-context-title">
           <strong>إدارة الكتب المنشورة</strong>
@@ -516,6 +525,13 @@ function renderCatalogRows(filtered) {
         <td>
           <div>الطبعة: ${escapeHtml(b.edition)}</div>
           <div class="dash-book-cell-sub">${escapeHtml(b.pages)}</div>
+          <div class="dash-book-cell-sub">
+            ${
+              resolvePdfUrl(b.pdf)
+                ? `<a class="dash-pdf-pill is-ready" href="${escapeHtml(resolvePdfUrl(b.pdf))}" target="_blank" rel="noopener noreferrer">PDF مرفق ↗</a>`
+                : `<span class="dash-pdf-pill is-miss">بدون PDF</span>`
+            }
+          </div>
         </td>
         <td>
           <div class="mono">${comp.passed}/${comp.total} (${comp.percent}%)</div>
@@ -533,7 +549,8 @@ function renderCatalogRows(filtered) {
             <button class="dash-text-link" type="button" data-edit-book="${escapeHtml(b.id)}">تعديل</button>
             ${
               b.status === 'published'
-                ? `<span class="dash-sep">·</span><a class="dash-text-link" href="${escapeHtml(getPublicBookUrl(b.id))}" target="_blank" rel="noreferrer">معاينة ↗</a>`
+                ? `<span class="dash-sep">·</span><a class="dash-text-link" href="${escapeHtml(getPublicBookUrl(b.id))}" target="_blank" rel="noreferrer">معاينة ↗</a>
+                   <span class="dash-sep">·</span><button class="dash-text-link" type="button" data-copy-uni-url="${escapeHtml(getUniversityBookUrl(b.id))}" title="${escapeHtml(getUniversityBookUrl(b.id))}">نسخ رابط الجامعة</button>`
                 : ''
             }
             <span class="dash-sep">·</span>
@@ -748,6 +765,10 @@ function renderIdentifiersView() {
                 <td>
                   <strong>${escapeHtml(b.title)}</strong>
                   <div class="dash-book-cell-sub">${escapeHtml(citation)}</div>
+                  <div class="dash-uni-url-inline">
+                    <span class="mono ltr-cell">${escapeHtml(getUniversityBookUrl(b.id))}</span>
+                    <button class="dash-text-link" type="button" data-copy-uni-url="${escapeHtml(getUniversityBookUrl(b.id))}">نسخ</button>
+                  </div>
                 </td>
                 <td class="mono ltr-cell">${escapeHtml(b.doi || '—')}</td>
                 <td class="mono ltr-cell">${escapeHtml(b.issn || '—')}</td>
@@ -1076,8 +1097,46 @@ function renderDialogs() {
             </div>
 
             <div class="dash-field is-full">
-              <label for="f-pdf">ملف PDF (اسم الملف على موقع الجامعة أو رابط مباشر)</label>
-              <input class="dash-input mono ltr-cell" id="f-pdf" name="pdf" value="${escapeHtml(draft.pdf || '')}" placeholder="Book1.pdf أو https://...">
+              <label>ملف الكتاب الكامل (PDF مرفق وقابل للتنزيل) *</label>
+              <input type="hidden" id="f-pdf" name="pdf" value="${escapeHtml(resolvePdfUrl(draft.pdf) || '')}">
+              <div class="dash-pdf-uploader" id="f-pdf-dropzone">
+                <div class="dash-pdf-uploader-row">
+                  <div class="dash-pdf-info">
+                    <strong id="f-pdf-name">${
+                      resolvePdfUrl(draft.pdf)
+                        ? `الملف المرفق: ${escapeHtml(resolvePdfUrl(draft.pdf).split('/').pop())}`
+                        : 'لم يتم إرفاق ملف PDF بعد'
+                    }</strong>
+                    <small id="f-pdf-status">${
+                      resolvePdfUrl(draft.pdf)
+                        ? 'ملف PDF محفوظ في المخزن الخاص وجاهز للتنزيل المباشر.'
+                        : 'ارفع ملف PDF من جهازك (حتى 100 ميجابايت) ليتم حفظه وإتاحته للزوار بدون روابط خارجية.'
+                    }</small>
+                  </div>
+                  <div class="dash-upload-row">
+                    <label class="dash-btn dash-btn-primary dash-btn-sm dash-m-0" for="f-pdf-upload">${
+                      resolvePdfUrl(draft.pdf) ? 'استبدال ملف PDF' : 'اختيار ورفع ملف PDF'
+                    }</label>
+                    <input type="file" id="f-pdf-upload" accept="application/pdf,.pdf" hidden>
+                    ${
+                      resolvePdfUrl(draft.pdf)
+                        ? `<a class="dash-btn dash-btn-secondary dash-btn-sm" id="f-pdf-download-test" href="${escapeHtml(resolvePdfUrl(draft.pdf))}" target="_blank" rel="noopener noreferrer">معاينة / تنزيل ↗</a>`
+                        : `<a class="dash-btn dash-btn-secondary dash-btn-sm" id="f-pdf-download-test" href="#" target="_blank" rel="noopener noreferrer" hidden>معاينة / تنزيل ↗</a>`
+                    }
+                    <button class="dash-btn dash-btn-danger dash-btn-sm" type="button" id="f-pdf-clear" ${resolvePdfUrl(draft.pdf) ? '' : 'hidden'}>إزالة</button>
+                  </div>
+                </div>
+                <progress class="dash-progress dash-pdf-progress" id="f-pdf-progress" value="0" max="100" hidden></progress>
+              </div>
+              ${
+                !isNew && draft.id
+                  ? `<div class="dash-uni-url-preview">
+                       <span>رابط الصفحة المعتمد للجامعة:</span>
+                       <code class="mono ltr-cell">${escapeHtml(getUniversityBookUrl(draft.id))}</code>
+                       <button class="dash-text-link" type="button" data-copy-uni-url="${escapeHtml(getUniversityBookUrl(draft.id))}">نسخ</button>
+                     </div>`
+                  : ''
+              }
             </div>
 
             <div class="dash-field is-full">
@@ -1374,6 +1433,13 @@ function bindMainContentEvents() {
     });
   });
 
+  document.querySelectorAll('[data-copy-uni-url]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      navigator.clipboard?.writeText(btn.dataset.copyUniUrl || '');
+      showToast('تم نسخ رابط الكتاب بصيغة موقع الجامعة.');
+    });
+  });
+
   document.querySelectorAll('[data-activity-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.activityFilter = btn.dataset.activityFilter || 'all';
@@ -1545,10 +1611,91 @@ function bindDialogEvents() {
       const res = await uploadCoverFile(file);
       if (coverInput) coverInput.value = res.url;
       if (coverPreview) coverPreview.src = res.url;
+      state.formDirty = true;
       if (uploadStatus) uploadStatus.textContent = 'تم رفع الغلاف بنجاح ✓';
     } catch (err) {
       if (uploadStatus) uploadStatus.textContent = err.message;
     }
+  });
+
+  const pdfInput = document.getElementById('f-pdf');
+  const pdfUpload = document.getElementById('f-pdf-upload');
+  const pdfDropzone = document.getElementById('f-pdf-dropzone');
+  const pdfNameEl = document.getElementById('f-pdf-name');
+  const pdfStatusEl = document.getElementById('f-pdf-status');
+  const pdfProgressEl = document.getElementById('f-pdf-progress');
+  const pdfTestLink = document.getElementById('f-pdf-download-test');
+  const pdfClearBtn = document.getElementById('f-pdf-clear');
+
+  const handlePdfFile = async (file) => {
+    if (!file) return;
+    const saveBtn = document.getElementById('dash-dialog-save');
+    const errBox = document.getElementById('dash-form-error');
+    if (errBox) errBox.hidden = true;
+    if (saveBtn) saveBtn.disabled = true;
+    if (pdfProgressEl) {
+      pdfProgressEl.hidden = false;
+      pdfProgressEl.value = 5;
+    }
+    if (pdfStatusEl) pdfStatusEl.textContent = `جارٍ فحص ورفع «${file.name}» إلى المخزن الخاص...`;
+    try {
+      const hint = form?.title?.value || state.editingBookId || 'book';
+      const res = await uploadPdfFile(file, hint, (pct) => {
+        if (pdfProgressEl) pdfProgressEl.value = pct;
+      });
+      if (pdfInput) pdfInput.value = res.url;
+      if (pdfNameEl) pdfNameEl.textContent = `الملف المرفق: ${res.originalName || res.url.split('/').pop()}`;
+      if (pdfStatusEl) {
+        const mb = (Number(res.size || file.size) / (1024 * 1024)).toFixed(2);
+        pdfStatusEl.textContent = `تم رفع الملف وحفظه بنجاح (${mb} ميجابايت) ✓`;
+      }
+      if (pdfTestLink) {
+        pdfTestLink.href = res.url;
+        pdfTestLink.hidden = false;
+      }
+      if (pdfClearBtn) pdfClearBtn.hidden = false;
+      const lbl = document.querySelector('label[for="f-pdf-upload"]');
+      if (lbl) lbl.textContent = 'استبدال ملف PDF';
+      state.formDirty = true;
+    } catch (err) {
+      if (pdfStatusEl) pdfStatusEl.textContent = err.message;
+      if (errBox) {
+        errBox.textContent = err.message;
+        errBox.hidden = false;
+      }
+    } finally {
+      if (saveBtn) saveBtn.disabled = false;
+      if (pdfProgressEl) pdfProgressEl.hidden = true;
+      if (pdfUpload) pdfUpload.value = '';
+    }
+  };
+
+  pdfUpload?.addEventListener('change', () => handlePdfFile(pdfUpload.files?.[0]));
+  pdfDropzone?.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    pdfDropzone.classList.add('is-drag');
+  });
+  pdfDropzone?.addEventListener('dragleave', () => {
+    pdfDropzone.classList.remove('is-drag');
+  });
+  pdfDropzone?.addEventListener('drop', (e) => {
+    e.preventDefault();
+    pdfDropzone.classList.remove('is-drag');
+    const file = e.dataTransfer?.files?.[0];
+    if (file) handlePdfFile(file);
+  });
+  pdfClearBtn?.addEventListener('click', () => {
+    if (pdfInput) pdfInput.value = '';
+    if (pdfNameEl) pdfNameEl.textContent = 'لم يتم إرفاق ملف PDF بعد';
+    if (pdfStatusEl) pdfStatusEl.textContent = 'ارفع ملف PDF من جهازك ليتم حفظه وإتاحته للتنزيل المباشر.';
+    if (pdfTestLink) {
+      pdfTestLink.href = '#';
+      pdfTestLink.hidden = true;
+    }
+    pdfClearBtn.hidden = true;
+    const lbl = document.querySelector('label[for="f-pdf-upload"]');
+    if (lbl) lbl.textContent = 'اختيار ورفع ملف PDF';
+    state.formDirty = true;
   });
 
   const updateLiveCitation = () => {
@@ -1594,6 +1741,11 @@ function bindDialogEvents() {
     };
 
     errBox.hidden = true;
+    if (payload.status === 'published' && !resolvePdfUrl(payload.pdf)) {
+      errBox.textContent = 'يرجى رفع وإرفاق ملف PDF فعلي للكتاب قبل نشره في الفهرس العام.';
+      errBox.hidden = false;
+      return;
+    }
     saveBtn.disabled = true;
     saveBtn.textContent = 'جارٍ الحفظ...';
     try {

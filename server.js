@@ -75,7 +75,8 @@ async function toWebRequest(req, overrideUrl = null) {
     if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(', ') : v);
   }
   const method = (req.method || 'GET').toUpperCase();
-  const body = method === 'GET' || method === 'HEAD' ? undefined : await readNodeBody(req);
+  const isLocalPdfUpload = !process.env.BLOB_READ_WRITE_TOKEN && (req.url || '').startsWith('/api/upload-pdf');
+  const body = method === 'GET' || method === 'HEAD' ? undefined : await readNodeBody(req, isLocalPdfUpload ? 50 * 1024 * 1024 : MAX_BODY_BYTES);
   return new Request(url, { method, headers, body });
 }
 
@@ -127,7 +128,7 @@ const server = http.createServer(async (req, res) => {
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; require-trusted-types-for 'script'; trusted-types fc-ui"
+      "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://vercel.com https://*.blob.vercel-storage.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; require-trusted-types-for 'script'; trusted-types fc-ui"
     );
 
     if (appMode === 'admin') {

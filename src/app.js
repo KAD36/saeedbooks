@@ -82,8 +82,9 @@ function header() {
   </div>
   <header class="site-header">
     <div class="container header-main">
-      <a class="brand" href="/" data-spa-link>
+      <a class="brand spph-header-lockup" href="/" data-spa-link>
         <img src="${LOGO_URL}" alt="شعار جامعة السعيد" width="246" height="45">
+        <img class="spph-header-logo" src="${SPPH_LOGO_URL}" alt="شعار دار جامعة السعيد للطباعة والنشر" width="42" height="40">
       </a>
       <nav class="mainnav" aria-label="التنقل الرئيسي للبحث والنشر">
         <a href="/" data-spa-link class="active">الكتب المنشورة</a>
@@ -113,8 +114,9 @@ function footer() {
   return `<footer class="footer" id="footer-contact">
     <div class="container footer-grid">
       <div>
-        <a class="footer-brand-plaque" href="${OFFICIAL_URL}/" target="_blank" rel="noopener noreferrer" aria-label="الموقع الرسمي لجامعة السعيد">
+        <a class="footer-brand-plaque spph-header-lockup" href="${OFFICIAL_URL}/" target="_blank" rel="noopener noreferrer" aria-label="الموقع الرسمي لجامعة السعيد">
           <img src="${LOGO_URL}" alt="شعار جامعة السعيد" width="205" height="38" loading="lazy">
+          <img class="spph-header-logo" src="${SPPH_LOGO_URL}" alt="شعار دار جامعة السعيد للطباعة والنشر" width="38" height="37" loading="lazy">
         </a>
         <p>دار جامعة السعيد للطباعة والنشر<br>تعز، الجمهورية اليمنية</p>
       </div>
@@ -177,13 +179,15 @@ function getSpotlightBooks(books) {
 
 function renderSpotlightContent(book) {
   if (!book) return '';
-  const code = escapeHtml(book.recordCode || 'SPPH-001');
   const titleDir = dirAttrFor(book.title);
   const authDir = dirAttrFor(book.authors);
   const pagesHtml = `<bdi>${escapeHtml(book.pages)}</bdi>`;
   return `<a href="/books/${encodeURIComponent(book.id)}" data-spa-link data-prefetch-id="${escapeHtml(book.id)}" aria-label="عرض سجل ${escapeHtml(book.title)}">${volumeImage(book, { priority: true })}</a>
     <div class="spotlight-meta">
-      <span class="spotlight-code">${code}</span>
+      <span class="spotlight-label-row">
+        <img class="spotlight-spph-logo" src="${SPPH_LOGO_URL}" alt="دار جامعة السعيد للطباعة والنشر" width="24" height="23">
+        <span>${escapeHtml(book.field)} · ${escapeHtml(book.year)}</span>
+      </span>
       <h2${titleDir}><a href="/books/${encodeURIComponent(book.id)}" data-spa-link data-prefetch-id="${escapeHtml(book.id)}">${escapeHtml(book.title)}</a></h2>
       <p class="spotlight-authors"${authDir}>${escapeHtml(book.authors)}</p>
       <p class="spotlight-specs">${escapeHtml(book.field)}، ${pagesHtml}</p>
@@ -192,7 +196,6 @@ function renderSpotlightContent(book) {
 }
 
 function bookEntryCard(book, i, staggerIdx = 0) {
-  const code = escapeHtml(book.recordCode || `SPPH-${String(i + 1).padStart(3, '0')}`);
   const pdfHref = resolvePdfUrl(book.pdf);
   const titleDir = dirAttrFor(book.title);
   const authDir = dirAttrFor(book.authors);
@@ -200,7 +203,7 @@ function bookEntryCard(book, i, staggerIdx = 0) {
   return `<article class="book-entry">
     <a class="entry-cover-link" href="/books/${encodeURIComponent(book.id)}" data-spa-link data-prefetch-id="${escapeHtml(book.id)}" aria-label="فتح سجل ${escapeHtml(book.title)}">${volumeImage(book)}</a>
     <div class="entry-body">
-      <div class="entry-code">${code} · ${escapeHtml(book.year)}</div>
+      <div class="entry-code">${escapeHtml(book.field)} · ${escapeHtml(book.year)}</div>
       <h3 class="entry-title"${titleDir}><a href="/books/${encodeURIComponent(book.id)}" data-spa-link data-prefetch-id="${escapeHtml(book.id)}">${escapeHtml(book.title)}</a></h3>
       ${book.arabic ? `<p class="entry-subtitle">${escapeHtml(book.arabic)}</p>` : ''}
       <p class="entry-authors"${authDir}>${escapeHtml(book.authors)}</p>
@@ -215,14 +218,13 @@ function bookEntryCard(book, i, staggerIdx = 0) {
 }
 
 function bookTableRow(book, i, staggerIdx = 0) {
-  const code = escapeHtml(book.recordCode || `SPPH-${String(i + 1).padStart(3, '0')}`);
   const meta = coverThumbMeta(book.cover);
   const pdfHref = resolvePdfUrl(book.pdf);
   const titleDir = dirAttrFor(book.title);
   const authDir = dirAttrFor(book.authors);
   const edText = isEnglishBook(book) ? `${book.edition} ed.` : `الطبعة ${book.edition}`;
   return `<tr>
-    <td><span class="entry-code">${code}</span></td>
+    <td><span class="entry-code">${staggerIdx + 1}</span></td>
     <td>
       <a href="/books/${encodeURIComponent(book.id)}" data-spa-link data-prefetch-id="${escapeHtml(book.id)}">
         <img class="bib-mini-cover" src="${escapeHtml(meta.thumbSrc)}" alt="" width="44" height="${Math.round((44 * meta.height) / meta.width)}" loading="lazy">
@@ -318,7 +320,7 @@ function home(books) {
           <div class="catalog-sort">
             <label for="sort">الترتيب</label>
             <select id="sort" name="sort">
-              <option value="code-asc" ${uiState.sort === 'code-asc' ? 'selected' : ''}>الترتيب المرجعي (SPPH)</option>
+              <option value="code-asc" ${uiState.sort === 'code-asc' ? 'selected' : ''}>الترتيب الافتراضي (المعتمد)</option>
               <option value="newest" ${uiState.sort === 'newest' ? 'selected' : ''}>سنة النشر (الأحدث أولًا)</option>
               <option value="title-asc" ${uiState.sort === 'title-asc' ? 'selected' : ''}>العنوان (أ إلى ي)</option>
               <option value="author-asc" ${uiState.sort === 'author-asc' ? 'selected' : ''}>المؤلف (أ إلى ي)</option>
@@ -398,39 +400,36 @@ function home(books) {
   </main>${footer()}`;
 }
 
-function factsPanel(book, code) {
-  const provisionalDoi = isProvisionalIdentifier(book.doi);
-  const provisionalIssn = isProvisionalIdentifier(book.issn);
+function factsPanel(book) {
   return `<dl class="facts">
-    <div>
-      <dt>رمز السجل</dt>
-      <dd class="fact-copy-row">
-        <span class="identifier">${escapeHtml(code)}</span>
-        <button type="button" class="copy-mini-id" data-copy-val="${escapeHtml(code)}">نسخ</button>
-      </dd>
-    </div>
     <div><dt>المؤلفون</dt><dd${dirAttrFor(book.authors)}>${escapeHtml(book.authors)}</dd></div>
     ${book.translator ? `<div><dt>الترجمة</dt><dd>${escapeHtml(book.translator)}</dd></div>` : ''}
     <div><dt>الناشر</dt><dd>دار جامعة السعيد للطباعة والنشر، تعز</dd></div>
     <div><dt>التخصص العلمي</dt><dd><a class="fact-topic-link" href="/?topic=${encodeURIComponent(book.field)}" data-jump-topic="${escapeHtml(book.field)}">${escapeHtml(book.field)}</a></dd></div>
     <div><dt>الطبعة والسنة</dt><dd>${escapeHtml(book.edition)} (${escapeHtml(book.year)})</dd></div>
     <div><dt>عدد الصفحات واللغة</dt><dd>${escapeHtml(book.pages)} (${escapeHtml(book.language)})</dd></div>
-    <div>
-      <dt>المعرّف الرقمي (DOI)</dt>
-      <dd class="fact-copy-row">
-        <span class="identifier">${escapeHtml(book.doi || 'غير مدرج')}</span>
-        ${book.doi ? `<button type="button" class="copy-mini-id" data-copy-val="${escapeHtml(book.doi)}">نسخ</button>` : ''}
-      </dd>
-      ${book.doi && provisionalDoi ? '<span class="provisional-note">معرّف فهرسي تجريبي قيد الاعتماد لدى Crossref</span>' : ''}
-    </div>
-    <div>
-      <dt>الترقيم التسلسلي / ISBN</dt>
-      <dd class="fact-copy-row">
-        <span class="identifier">${escapeHtml(book.issn || 'قيد التخصيص')}</span>
-        ${book.issn ? `<button type="button" class="copy-mini-id" data-copy-val="${escapeHtml(book.issn)}">نسخ</button>` : ''}
-      </dd>
-      ${book.issn && provisionalIssn ? '<span class="provisional-note">مرجع سلسلة فهرسية أولي لدار النشر</span>' : ''}
-    </div>
+    ${
+      book.doi && !isProvisionalIdentifier(book.doi)
+        ? `<div>
+            <dt>المعرّف الرقمي (DOI)</dt>
+            <dd class="fact-copy-row">
+              <span class="identifier">${escapeHtml(book.doi)}</span>
+              <button type="button" class="copy-mini-id" data-copy-val="${escapeHtml(book.doi)}">نسخ</button>
+            </dd>
+          </div>`
+        : ''
+    }
+    ${
+      book.issn && !isProvisionalIdentifier(book.issn)
+        ? `<div>
+            <dt>الترقيم التسلسلي / ISBN</dt>
+            <dd class="fact-copy-row">
+              <span class="identifier">${escapeHtml(book.issn)}</span>
+              <button type="button" class="copy-mini-id" data-copy-val="${escapeHtml(book.issn)}">نسخ</button>
+            </dd>
+          </div>`
+        : ''
+    }
   </dl>`;
 }
 
@@ -457,7 +456,6 @@ function detail(book, books) {
   if (!book) {
     return `${header()}<main id="main-content" class="not-found container"><h1>السجل غير موجود</h1><p class="not-found-sub">يرجى التأكد من صحة الرابط أو العودة إلى فهرس الكتب المنشورة.</p><a class="btn btn-primary" href="/" data-spa-link>العودة إلى الكتب</a></main>${footer()}`;
   }
-  const code = book.recordCode || `SPPH-${String(books.indexOf(book) + 1).padStart(3, '0')}`;
   const pdfHref = resolvePdfUrl(book.pdf);
   const keywordTags = splitKeywords(book.keywords);
   const initialCite = formatCitationByStyle(book, 'apa');
@@ -484,7 +482,10 @@ function detail(book, books) {
           </div>
           <div class="identity-copy">
             <div class="identity-meta-tags">
-              <span class="meta-code-tag">${escapeHtml(code)}</span>
+              <span class="meta-publisher-plaque">
+                <img class="meta-spph-logo" src="${SPPH_LOGO_URL}" alt="دار جامعة السعيد للطباعة والنشر" width="32" height="31">
+                <span>دار جامعة السعيد للطباعة والنشر</span>
+              </span>
               <span class="meta-type-tag">${escapeHtml(book.field)}</span>
               ${book.translator ? '<span class="meta-type-tag">إصدار علمي مترجم</span>' : ''}
             </div>
@@ -497,7 +498,7 @@ function detail(book, books) {
             </p>
             ${book.translator ? `<p class="translator-line">الترجمة: ${escapeHtml(book.translator)}</p>` : ''}
             <div class="identity-actions">
-              ${pdfHref ? `<a class="btn btn-gold" id="download-pdf-link" href="${escapeHtml(pdfHref)}" target="_blank" rel="noopener noreferrer">${ICON_DOC} فتح النسخة الرقمية PDF</a>` : ''}
+              ${pdfHref ? `<a class="btn btn-gold" id="download-pdf-link" href="${escapeHtml(pdfHref)}" target="_blank" rel="noopener noreferrer">${ICON_DOC} تحميل / فتح الكتاب (PDF)</a>` : ''}
               <button class="btn btn-dark-outline" type="button" id="copy-citation">نسخ الاقتباس (APA)</button>
               <button class="btn btn-dark-outline" type="button" id="share-book-btn">نسخ رابط السجل</button>
               <button class="btn btn-dark-outline" type="button" id="print-record">طباعة</button>
@@ -546,8 +547,13 @@ function detail(book, books) {
           </section>
         </article>
         <aside class="publication-panel" aria-label="البيانات الببليوغرافية">
-          <div class="panel-title"><h2>بيانات النشر</h2><span>${escapeHtml(code)}</span></div>
-          ${factsPanel(book, code)}
+          <div class="panel-title">
+            <h2>بيانات النشر</h2>
+            <span class="panel-spph-emblem" title="دار جامعة السعيد للطباعة والنشر">
+              <img class="panel-spph-logo" src="${SPPH_LOGO_URL}" alt="شعار دار جامعة السعيد للطباعة والنشر" width="36" height="35">
+            </span>
+          </div>
+          ${factsPanel(book)}
         </aside>
       </div>
 
@@ -608,7 +614,7 @@ function openQuickViewDialog(book) {
   const apaCite = formatCitationByStyle(book, 'apa');
   showNativeModal(
     'quick-view-dialog',
-    `${book.recordCode || ''} · ${book.field}`,
+    `${book.field} · ${book.year}`,
     `<div class="quickview-body">
       <div>${volumeImage(book)}</div>
       <div>
@@ -727,7 +733,7 @@ function bindPublicCatalogEvents(books) {
         matchesLanguageBucket(b, uiState.lang) &&
         matchesAuthor(b, uiState.author) &&
         (!q ||
-          `${b.title} ${b.arabic || ''} ${b.authors} ${b.translator || ''} ${b.field} ${b.keywords || ''} ${b.recordCode || ''} ${b.doi || ''} ${b.issn || ''}`
+          `${b.title} ${b.arabic || ''} ${b.authors} ${b.translator || ''} ${b.field} ${b.keywords || ''}`
             .toLowerCase()
             .includes(q))
     );
@@ -736,9 +742,9 @@ function bindPublicCatalogEvents(books) {
     else if (uiState.sort === 'author-asc') filtered.sort((a, b) => a.authors.localeCompare(b.authors, 'ar'));
     else if (uiState.sort === 'pages-desc') filtered.sort((a, b) => parsePageCount(b.pages) - parsePageCount(a.pages));
     else if (uiState.sort === 'newest') {
-      filtered.sort((a, b) => b.year.localeCompare(a.year, 'en') || (a.recordCode || '').localeCompare(b.recordCode || ''));
+      filtered.sort((a, b) => b.year.localeCompare(a.year, 'en') || books.indexOf(a) - books.indexOf(b));
     } else {
-      filtered.sort((a, b) => (a.recordCode || '').localeCompare(b.recordCode || ''));
+      filtered.sort((a, b) => books.indexOf(a) - books.indexOf(b));
     }
 
     if (!filtered.length) {
@@ -750,7 +756,7 @@ function bindPublicCatalogEvents(books) {
         <table class="bib-table">
           <thead>
             <tr>
-              <th>السجل</th>
+              <th>#</th>
               <th>الغلاف</th>
               <th>العنوان والمؤلفون</th>
               <th>التخصص</th>

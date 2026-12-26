@@ -626,6 +626,83 @@ select {
   margin-bottom: 6px;
 }
 
+.spotlight-label-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #e4be73;
+  margin-bottom: 6px;
+}
+
+.spotlight-spph-logo {
+  width: 24px;
+  height: 23px;
+  object-fit: contain;
+  background: rgba(255, 255, 255, 0.94);
+  border-radius: 3px;
+  padding: 2px;
+  flex-shrink: 0;
+}
+
+.meta-publisher-plaque {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--deep);
+  font-size: 13px;
+  font-weight: 800;
+  padding: 3px 11px 3px 8px;
+  border-radius: 3px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+}
+
+.meta-spph-logo {
+  width: 28px;
+  height: 27px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+}
+
+.panel-spph-emblem {
+  display: inline-flex;
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  padding: 3px 6px;
+}
+
+.panel-spph-logo {
+  width: 34px;
+  height: 33px;
+  object-fit: contain;
+  display: block;
+}
+
+.spph-header-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.spph-header-logo {
+  height: 40px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+  .spph-header-logo {
+    height: 32px;
+  }
+}
+
 .spotlight-meta h2 {
   margin: 0 0 8px;
   font-size: 22px;

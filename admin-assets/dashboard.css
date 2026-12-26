@@ -1558,3 +1558,124 @@ body.is-dashboard {
   font-size: 13px;
   line-height: 1.7;
 }
+
+.dash-logos-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.dash-spph-badge {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.dash-spph-badge img {
+  height: 36px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.dash-pdf-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 2px;
+  margin-top: 4px;
+}
+
+.dash-pdf-pill.is-ready {
+  background: #e9f5ee;
+  color: #165e38;
+  border: 1px solid #b8dfca;
+}
+
+.dash-pdf-pill.is-miss {
+  background: #fdf2f2;
+  color: #9c2b2b;
+  border: 1px solid #ebc9c9;
+}
+
+.dash-pdf-uploader {
+  border: 1.5px dashed #9fb8c7;
+  background: #f8fbfd;
+  border-radius: 4px;
+  padding: 14px 16px;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.dash-pdf-uploader.is-drag {
+  border-color: var(--navy);
+  background: #ecf4f9;
+}
+
+.dash-pdf-uploader-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.dash-pdf-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dash-pdf-info strong {
+  font-size: 13px;
+  color: var(--deep);
+}
+
+.dash-pdf-info small {
+  font-size: 12px;
+  color: var(--secondary);
+}
+
+.dash-pdf-progress {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.dash-uni-url-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: #f3f7fa;
+  border: 1px solid #d5e2ea;
+  border-radius: 3px;
+  font-size: 12px;
+  color: var(--deep);
+}
+
+.dash-uni-url-preview code {
+  font-size: 12px;
+  color: var(--navy);
+  word-break: break-all;
+}
+
+.dash-uni-url-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--secondary);
+}
+
+@media (max-width: 600px) {
+  .dash-spph-badge img {
+    height: 30px;
+  }
+}

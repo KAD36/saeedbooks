@@ -1,5 +1,6 @@
 import {
   LOGO_URL,
+  SPPH_LOGO_URL,
   escapeHtml,
   getAuthChallenge,
   getAuthSession,
@@ -39,7 +40,11 @@ function renderLoginShell({ inviteToken, inviteMeta, errorMsg = '' }) {
     <div class="topline"></div>
     <header class="auth-header">
       <div class="auth-header-inner">
-        <img src="${LOGO_URL}" alt="شعار جامعة السعيد" width="246" height="60">
+        <div class="auth-brand-pair">
+          <img src="${LOGO_URL}" alt="شعار جامعة السعيد" width="246" height="60">
+          <span class="auth-brand-sep" aria-hidden="true"></span>
+          <img class="auth-spph-logo" src="${SPPH_LOGO_URL}" alt="شعار دار جامعة السعيد للطباعة والنشر" width="44" height="42">
+        </div>
         <span class="auth-header-tag">إدارة الكتب المنشورة</span>
       </div>
     </header>
@@ -130,6 +135,7 @@ async function bootPortal() {
         role: sessionInfo.role || 'owner',
         deviceId: sessionInfo.deviceId || null,
         publicUrl: sessionInfo.publicUrl || '/',
+        universityUrl: sessionInfo.universityUrl || 'https://alsaeeduni.edu.ye',
         storage: sessionInfo.storage || 'local-fs',
         onLogout: async () => {
           await logoutSession();

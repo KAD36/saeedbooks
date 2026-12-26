@@ -1,5 +1,6 @@
 export const LOGO_URL = '/brand/logo.png';
-export const PDF_BASE = 'https://alsaeeduni.edu.ye/images/pdf/';
+export const SPPH_LOGO_URL = '/brand/spph-logo.png';
+export const PDF_BASE = '/api/pdfs/';
 export const OFFICIAL_URL = 'https://alsaeeduni.edu.ye';
 
 export const FUTURE_CODERS = {
@@ -73,17 +74,16 @@ export function isSafeClientCoverUrl(cover) {
 export function resolvePdfUrl(pdf) {
   const raw = String(pdf || '').trim();
   if (!raw || raw.includes('..') || raw.includes('\\') || /\s/.test(raw) || raw.startsWith('//')) return '';
-  if (/^[a-zA-Z0-9][a-zA-Z0-9._-]*\.pdf$/i.test(raw)) return `${PDF_BASE}${raw}`;
-  if (/^\/pdfs\/[a-zA-Z0-9._-]+\.pdf$/i.test(raw)) return raw;
-  if (/^https:\/\//i.test(raw)) {
-    try {
-      const parsed = new URL(raw);
-      if (parsed.username || parsed.password) return '';
-      const host = parsed.hostname.toLowerCase();
-      return ALLOWED_PDF_HOSTS.has(host) || host.endsWith('.alsaeeduni.edu.ye') ? raw : '';
-    } catch {
-      return '';
-    }
+  if (/^\/api\/pdfs\/([a-zA-Z0-9][a-zA-Z0-9._-]*\.pdf)$/i.test(raw)) {
+    const safeName = raw.replace(/^\/api\/pdfs\//i, '');
+    return `/api/pdfs/${safeName}`;
+  }
+  if (/^\/pdfs\/([a-zA-Z0-9][a-zA-Z0-9._-]*\.pdf)$/i.test(raw)) {
+    const safeName = raw.replace(/^\/pdfs\//i, '');
+    return `/api/pdfs/${safeName}`;
+  }
+  if (/^[a-zA-Z0-9][a-zA-Z0-9._-]*\.pdf$/i.test(raw)) {
+    return `/api/pdfs/${raw}`;
   }
   return '';
 }
@@ -167,7 +167,7 @@ export function formatCitationByStyle(book, style = 'apa') {
   const mode = String(style || 'apa').toLowerCase();
   const isEn = isEnglishBook(book);
   const doiSuffix = getDoiCitationSuffix(book);
-  const key = String(book.recordCode || book.id || 'spph-book').replace(/[^a-zA-Z0-9_-]/g, '');
+  const key = String(book.id || 'book').replace(/[^a-zA-Z0-9_-]/g, '') || 'book';
 
   if (mode === 'mla') {
     if (isEn) {

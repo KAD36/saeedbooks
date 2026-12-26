@@ -276,10 +276,33 @@
   .auth-header img {
     height: 30px;
   }
+  .auth-header img.auth-spph-logo {
+    height: 34px;
+  }
   .auth-header-tag {
     display: none;
   }
   .auth-card {
     padding: 22px 18px;
   }
+}
+
+.auth-brand-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.auth-brand-sep {
+  width: 1px;
+  height: 30px;
+  background: var(--line);
+  flex-shrink: 0;
+}
+
+.auth-spph-logo {
+  height: 44px;
+  width: auto;
+  object-fit: contain;
+  display: block;
 }
