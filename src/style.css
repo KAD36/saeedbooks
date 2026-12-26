@@ -689,17 +689,30 @@ select {
   gap: 10px;
 }
 
+.brand img.spph-header-logo,
+.footer-brand-plaque img.spph-header-logo,
 .spph-header-logo {
-  height: 40px;
+  height: 44px;
   width: auto;
+  max-width: 52px;
+  padding-inline-start: 10px;
+  border-inline-start: 1px solid var(--rule);
   object-fit: contain;
   display: block;
   flex-shrink: 0;
 }
 
-@media (max-width: 600px) {
+.footer-brand-plaque img.spph-header-logo {
+  height: 38px;
+}
+
+@media (max-width: 680px) {
+  .brand img.spph-header-logo,
+  .footer-brand-plaque img.spph-header-logo,
   .spph-header-logo {
-    height: 32px;
+    height: 34px;
+    max-width: 44px;
+    padding-inline-start: 8px;
   }
 }
 
