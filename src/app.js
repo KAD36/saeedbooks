@@ -1,6 +1,7 @@
 import {
   LOGO_URL,
   OFFICIAL_URL,
+  SPPH_LOGO_URL,
   coverThumbMeta,
   downloadTextFile,
   escapeHtml,
